@@ -13,7 +13,7 @@ const tripDateSchema = z.union([z.instanceof(Date), z.instanceof(Timestamp)])
   .transform(val => val instanceof Timestamp ? val.toDate() : val);
 
 export const evFormSchema = z.object({
-  distanceDriven: z.coerce.number().positive({ message: "Distance must be a positive number." }).optional().nullable(),
+  distanceDriven: z.coerce.number().positive({ message: "Distance must be a positive number." }),
   routeName: z.string().min(3, { message: "Route name must be at least 3 characters." }),
   tripDate: z.date({ required_error: "A date for the trip is required." }),
   evModel: z.enum(evModelIds),

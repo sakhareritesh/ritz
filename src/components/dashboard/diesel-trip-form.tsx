@@ -55,7 +55,7 @@ export function DieselTripForm({ onTripAdded, isSubmitting, setIsSubmitting }: D
     defaultValues: {
       routeName: "",
       tripDate: new Date(),
-      distanceDriven: undefined,
+      distanceDriven: "" as unknown as number, // Initialize as empty string
     },
   });
 
@@ -70,13 +70,21 @@ export function DieselTripForm({ onTripAdded, isSubmitting, setIsSubmitting }: D
     }
     setIsSubmitting(true);
 
+    const distanceNum = parseFloat(values.distanceDriven as any);
+    if (isNaN(distanceNum) || distanceNum <= 0) {
+      form.setError("distanceDriven", { message: "Distance must be a positive number."});
+      setIsSubmitting(false);
+      return;
+    }
+
     // Prepare trip data
     const newTrip: Omit<TripWithEmissions, 'id'> = {
       ...values,
+      distanceDriven: distanceNum,
       vehicleType: 'Diesel',
-      emissions: calculateEmissions(values.distanceDriven, 'Diesel'),
+      emissions: calculateEmissions(distanceNum, 'Diesel'),
       comparisonEmissions: calculateEmissions(
-        values.distanceDriven,
+        distanceNum,
         'EV',
         EV_ENERGY_CONSUMPTION
       ),
@@ -92,13 +100,13 @@ export function DieselTripForm({ onTripAdded, isSubmitting, setIsSubmitting }: D
       title: "Diesel Trip Added",
       description: "Your trip is saved. Analyzing for suggestions...",
     });
-    form.reset({ routeName: '', tripDate: new Date(), distanceDriven: undefined });
+    form.reset({ routeName: '', tripDate: new Date(), distanceDriven: "" as unknown as number });
 
     // 3. Fetch AI suggestions in the background
     try {
         const aiInput = {
             vehicleType: 'Diesel' as const,
-            distanceDriven: values.distanceDriven,
+            distanceDriven: distanceNum,
             routeName: values.routeName,
             tripDate: values.tripDate,
         };
@@ -133,7 +141,7 @@ export function DieselTripForm({ onTripAdded, isSubmitting, setIsSubmitting }: D
                    <div className="relative">
                     <Droplets className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground" />
                     <FormControl>
-                      <Input type="number" className="pl-8" placeholder="e.g., 150" {...field} onChange={e => field.onChange(e.target.value === '' ? undefined : e.target.valueAsNumber)} />
+                      <Input type="number" className="pl-8" placeholder="e.g., 150" {...field} onChange={e => field.onChange(e.target.value === '' ? '' : e.target.valueAsNumber)} value={field.value === 0 ? '' : field.value} />
                     </FormControl>
                   </div>
                   <FormMessage />
