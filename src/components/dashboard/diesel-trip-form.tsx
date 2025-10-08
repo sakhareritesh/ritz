@@ -132,7 +132,7 @@ export function DieselTripForm({ onTripAdded, isSubmitting, setIsSubmitting }: D
                    <div className="relative">
                     <Droplets className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground" />
                     <FormControl>
-                      <Input type="number" className="pl-8" placeholder="e.g., 150" {...field} onChange={e => field.onChange(e.target.valueAsNumber)} />
+                      <Input type="number" className="pl-8" placeholder="e.g., 150" {...field} onChange={e => field.onChange(isNaN(e.target.valueAsNumber) ? 0 : e.target.valueAsNumber)} />
                     </FormControl>
                   </div>
                   <FormMessage />
