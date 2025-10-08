@@ -24,67 +24,27 @@ import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
 import { Loader2, Leaf, LogIn, UserPlus } from "lucide-react";
 
-export default function LoginPage() {
+// The AuthForm component is now defined outside of LoginPage
+// This prevents it from being re-created on every render of the parent
+const AuthForm = ({
+  type,
+  isLoading,
+  error,
+  onSubmit,
+}: {
+  type: "signIn" | "signUp";
+  isLoading: boolean;
+  error: string | null;
+  onSubmit: (email: string, pass: string) => void;
+}) => {
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
-  const [error, setError] = useState<string | null>(null);
-  const [isLoading, setIsLoading] = useState(false);
-  const [activeTab, setActiveTab] = useState<"signIn" | "signUp">("signIn");
 
-  const auth = useAuth();
-  const { user, isUserLoading } = useUser();
-  const router = useRouter();
-
-  useEffect(() => {
-    // If the user is loaded and logged in, redirect to the homepage.
-    if (!isUserLoading && user) {
-      router.push("/");
-    }
-  }, [user, isUserLoading, router]);
-
-  const handleTabChange = (value: string) => {
-    setActiveTab(value as "signIn" | "signUp");
-    setError(null); // Clear errors when switching tabs
+  const handleAction = () => {
+    onSubmit(email, password);
   };
 
-  const handleAuthAction = async () => {
-    setIsLoading(true);
-    setError(null);
-    try {
-      if (activeTab === "signUp") {
-        await createUserWithEmailAndPassword(auth, email, password);
-      } else {
-        await signInWithEmailAndPassword(auth, email, password);
-      }
-      // The onAuthStateChanged listener in useUser and the useEffect above will handle the redirect
-    } catch (e) {
-      const authError = e as AuthError;
-      switch (authError.code) {
-        case "auth/email-already-in-use":
-          setError("This email is already in use. Try signing in instead.");
-          break;
-        case "auth/user-not-found":
-        case "auth/wrong-password":
-        case "auth/invalid-credential":
-          setError("Invalid email or password. Please try again.");
-          break;
-        case "auth/weak-password":
-          setError("The password is too weak. Please use at least 6 characters.");
-          break;
-        default:
-          setError("An unexpected error occurred. Please try again.");
-          break;
-      }
-    } finally {
-      setIsLoading(false);
-    }
-  };
-
-  const AuthForm = ({
-    type,
-  }: {
-    type: "signIn" | "signUp";
-  }) => (
+  return (
     <Card>
       <CardHeader className="space-y-1">
         <CardTitle className="text-2xl font-headline">
@@ -128,7 +88,7 @@ export default function LoginPage() {
       <CardFooter>
         <Button
           className="w-full"
-          onClick={handleAuthAction}
+          onClick={handleAction}
           disabled={isLoading}
         >
           {isLoading ? (
@@ -147,6 +107,61 @@ export default function LoginPage() {
       </CardFooter>
     </Card>
   );
+};
+
+export default function LoginPage() {
+  const [error, setError] = useState<string | null>(null);
+  const [isLoading, setIsLoading] = useState(false);
+  const [activeTab, setActiveTab] = useState<"signIn" | "signUp">("signIn");
+
+  const auth = useAuth();
+  const { user, isUserLoading } = useUser();
+  const router = useRouter();
+
+  useEffect(() => {
+    // If the user is loaded and logged in, redirect to the homepage.
+    if (!isUserLoading && user) {
+      router.push("/");
+    }
+  }, [user, isUserLoading, router]);
+
+  const handleTabChange = (value: string) => {
+    setActiveTab(value as "signIn" | "signUp");
+    setError(null); // Clear errors when switching tabs
+  };
+
+  const handleAuthAction = async (email: string, password: string) => {
+    setIsLoading(true);
+    setError(null);
+    try {
+      if (activeTab === "signUp") {
+        await createUserWithEmailAndPassword(auth, email, password);
+      } else {
+        await signInWithEmailAndPassword(auth, email, password);
+      }
+      // The onAuthStateChanged listener in useUser and the useEffect above will handle the redirect
+    } catch (e) {
+      const authError = e as AuthError;
+      switch (authError.code) {
+        case "auth/email-already-in-use":
+          setError("This email is already in use. Try signing in instead.");
+          break;
+        case "auth/user-not-found":
+        case "auth/wrong-password":
+        case "auth/invalid-credential":
+          setError("Invalid email or password. Please try again.");
+          break;
+        case "auth/weak-password":
+          setError("The password is too weak. Please use at least 6 characters.");
+          break;
+        default:
+          setError("An unexpected error occurred. Please try again.");
+          break;
+      }
+    } finally {
+      setIsLoading(false);
+    }
+  };
 
   // While checking auth state or if user is logged in, show a loader.
   // The useEffect will handle the redirect.
@@ -171,10 +186,10 @@ export default function LoginPage() {
           <TabsTrigger value="signUp">Sign Up</TabsTrigger>
         </TabsList>
         <TabsContent value="signIn">
-            <AuthForm type="signIn" />
+            <AuthForm type="signIn" isLoading={isLoading} error={error} onSubmit={handleAuthAction} />
         </TabsContent>
         <TabsContent value="signUp">
-            <AuthForm type="signUp" />
+            <AuthForm type="signUp" isLoading={isLoading} error={error} onSubmit={handleAuthAction} />
         </TabsContent>
       </Tabs>
       <p className="mt-8 text-center text-sm text-muted-foreground">
