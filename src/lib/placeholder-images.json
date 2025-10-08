@@ -1,3 +1,10 @@
 {
-  "placeholderImages": []
+  "placeholderImages": [
+    {
+      "id": "hero-background",
+      "description": "A winding road through a lush green forest, symbolizing a sustainable journey.",
+      "imageUrl": "https://picsum.photos/seed/ecotrack1/1200/400",
+      "imageHint": "green road"
+    }
+  ]
 }
