@@ -4,6 +4,7 @@ import { zodResolver } from "@hookform/resolvers/zod";
 import { useForm } from "react-hook-form";
 import type * as z from "zod";
 import { format } from "date-fns";
+import { useEffect } from "react";
 
 import { Button } from "@/components/ui/button";
 import {
@@ -37,12 +38,13 @@ import {
   PopoverContent,
   PopoverTrigger,
 } from "@/components/ui/popover";
-import { cn } from "@/lib/utils";
-import { CalendarIcon, Loader2, PlusCircle } from "lucide-react";
-import { formSchema, vehicleTypes, type Trip, type TripWithEmissions, type AISuggestions, VehicleType } from "@/lib/types";
+import { cn, calculateEmissions } from "@/lib/utils";
+import { CalendarIcon, Loader2, PlusCircle, Zap } from "lucide-react";
+import { formSchema, type Trip, type TripWithEmissions, type AISuggestions } from "@/lib/types";
 import { getAISuggestions } from "@/lib/actions";
-import { calculateEmissions } from "@/lib/utils";
 import { useToast } from "@/hooks/use-toast";
+import { evModels, type EVModel } from "@/lib/ev-models";
+
 
 type TripFormProps = {
   onTripAdded: (trip: TripWithEmissions, suggestions: AISuggestions) => void;
@@ -59,26 +61,53 @@ export function TripForm({ onTripAdded, isSubmitting, setIsSubmitting }: TripFor
       tripDate: new Date(),
       vehicleType: "EV",
       distanceDriven: 0,
+      evModel: evModels[0].id,
+      energyConsumption: evModels[0].energyConsumption,
       batteryUsed: 0,
     },
   });
 
   const vehicleType = form.watch("vehicleType");
+  const selectedEvModelId = form.watch("evModel");
+  const distanceDriven = form.watch("distanceDriven");
+  const energyConsumption = form.watch("energyConsumption");
+
+  useEffect(() => {
+    if (vehicleType === 'EV' && selectedEvModelId) {
+      const model = evModels.find(m => m.id === selectedEvModelId);
+      if (model) {
+        form.setValue('energyConsumption', model.energyConsumption);
+      }
+    }
+  }, [selectedEvModelId, vehicleType, form]);
+
+  useEffect(() => {
+    if (vehicleType === 'EV' && distanceDriven > 0 && energyConsumption > 0) {
+      const estimatedBatteryUsed = (distanceDriven * energyConsumption) / 100;
+      form.setValue('batteryUsed', parseFloat(estimatedBatteryUsed.toFixed(2)));
+    }
+  }, [distanceDriven, energyConsumption, vehicleType, form]);
+
 
   async function onSubmit(values: z.infer<typeof formSchema>) {
     setIsSubmitting(true);
     try {
-      const aiSuggestions = await getAISuggestions({
-        ...values,
+      const aiInput = {
+        vehicleType: values.vehicleType,
+        distanceDriven: values.distanceDriven,
+        routeName: values.routeName,
+        tripDate: values.tripDate,
         batteryUsed: values.vehicleType === 'EV' ? values.batteryUsed : undefined,
-      });
+      };
+
+      const aiSuggestions = await getAISuggestions(aiInput);
 
       const newTrip: Trip = {
         ...values,
         id: `trip_${Date.now()}`,
       };
       
-      const emissions = calculateEmissions(newTrip.distanceDriven, newTrip.vehicleType);
+      const emissions = calculateEmissions(newTrip.distanceDriven, newTrip.vehicleType, newTrip.energyConsumption);
       const comparisonEmissions = calculateEmissions(
         newTrip.distanceDriven,
         newTrip.vehicleType === 'EV' ? 'Diesel' : 'EV'
@@ -95,13 +124,7 @@ export function TripForm({ onTripAdded, isSubmitting, setIsSubmitting }: TripFor
         title: "Trip Added Successfully",
         description: "Your trip has been analyzed and added to the dashboard.",
       });
-      form.reset({
-        routeName: "",
-        tripDate: new Date(),
-        vehicleType: "EV",
-        distanceDriven: 0,
-        batteryUsed: 0,
-      });
+      form.reset();
     } catch (error) {
       console.error(error);
       toast({
@@ -138,17 +161,40 @@ export function TripForm({ onTripAdded, isSubmitting, setIsSubmitting }: TripFor
                       </SelectTrigger>
                     </FormControl>
                     <SelectContent>
-                      {vehicleTypes.map((type) => (
-                        <SelectItem key={type} value={type}>
-                          {type}
-                        </SelectItem>
-                      ))}
+                      <SelectItem value="EV">Electric Vehicle</SelectItem>
+                      <SelectItem value="Diesel">Diesel Vehicle</SelectItem>
                     </SelectContent>
                   </Select>
                   <FormMessage />
                 </FormItem>
               )}
             />
+            {vehicleType === 'EV' && (
+               <FormField
+                control={form.control}
+                name="evModel"
+                render={({ field }) => (
+                  <FormItem>
+                    <FormLabel>EV Model</FormLabel>
+                    <Select onValueChange={field.onChange} defaultValue={field.value}>
+                      <FormControl>
+                        <SelectTrigger>
+                          <SelectValue placeholder="Select an EV model" />
+                        </SelectTrigger>
+                      </FormControl>
+                      <SelectContent>
+                        {evModels.map((model) => (
+                          <SelectItem key={model.id} value={model.id}>
+                            {model.name}
+                          </SelectItem>
+                        ))}
+                      </SelectContent>
+                    </Select>
+                    <FormMessage />
+                  </FormItem>
+                )}
+              />
+            )}
             <FormField
               control={form.control}
               name="distanceDriven"
@@ -163,19 +209,43 @@ export function TripForm({ onTripAdded, isSubmitting, setIsSubmitting }: TripFor
               )}
             />
             {vehicleType === "EV" && (
-              <FormField
-                control={form.control}
-                name="batteryUsed"
-                render={({ field }) => (
-                  <FormItem>
-                    <FormLabel>Battery Used (kWh)</FormLabel>
-                    <FormControl>
-                      <Input type="number" placeholder="e.g., 30" {...field} />
-                    </FormControl>
-                    <FormMessage />
-                  </FormItem>
-                )}
-              />
+              <>
+                <FormField
+                  control={form.control}
+                  name="energyConsumption"
+                  render={({ field }) => (
+                    <FormItem>
+                      <FormLabel>Energy Consumption (kWh/100km)</FormLabel>
+                      <FormControl>
+                        <Input type="number" step="0.1" {...field} />
+                      </FormControl>
+                       <FormDescription>
+                        Default for model, can be edited for this trip.
+                      </FormDescription>
+                      <FormMessage />
+                    </FormItem>
+                  )}
+                />
+                <FormField
+                  control={form.control}
+                  name="batteryUsed"
+                  render={({ field }) => (
+                    <FormItem>
+                      <FormLabel>Battery Used (kWh)</FormLabel>
+                       <div className="relative">
+                        <Zap className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground" />
+                        <FormControl>
+                          <Input type="number" className="pl-8" placeholder="e.g., 30" {...field} />
+                        </FormControl>
+                      </div>
+                       <FormDescription>
+                        Estimated from distance and consumption, can be edited.
+                      </FormDescription>
+                      <FormMessage />
+                    </FormItem>
+                  )}
+                />
+              </>
             )}
             <FormField
               control={form.control}

@@ -17,6 +17,7 @@ export async function getAISuggestions(input: ServerActionInput): Promise<Optimi
     return output;
   } catch (error) {
     console.error("Error getting AI suggestions:", error);
-    return { suggestions: ["An error occurred while fetching AI suggestions. Please try again later."] };
+    // Return a structured error that the frontend can handle gracefully.
+    return { suggestions: ["An error occurred while fetching AI suggestions. Please check the server logs and try again later."] };
   }
 }
