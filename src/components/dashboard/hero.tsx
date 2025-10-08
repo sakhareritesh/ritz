@@ -1,7 +1,12 @@
 import Image from "next/image";
 import { PlaceHolderImages } from "@/lib/placeholder-images";
 
-export function Hero() {
+type HeroProps = {
+    title: string;
+    description: string;
+}
+
+export function Hero({ title, description }: HeroProps) {
   const heroImage = PlaceHolderImages.find(img => img.id === 'hero-background');
 
   return (
@@ -18,10 +23,10 @@ export function Hero() {
       <div className="absolute inset-0 bg-gradient-to-t from-black/60 to-black/0" />
       <div className="absolute bottom-0 left-0 p-6 md:p-8">
         <h2 className="font-headline text-3xl md:text-4xl font-bold text-white shadow-md">
-          Your Path to Greener Deliveries
+          {title}
         </h2>
         <p className="mt-2 max-w-lg text-primary-foreground/90">
-          Track trips, analyze emissions, and get AI-powered insights to drive your business towards a sustainable future.
+          {description}
         </p>
       </div>
     </div>

@@ -1,7 +1,7 @@
 "use client";
 
 import { useState } from "react";
-import type { TripWithEmissions, AISuggestions, Trip } from "@/lib/types";
+import type { TripWithEmissions, AISuggestions } from "@/lib/types";
 import { Header } from "@/components/dashboard/header";
 import { Hero } from "@/components/dashboard/hero";
 import { TripForm } from "@/components/dashboard/trip-form";
@@ -27,7 +27,10 @@ export default function Home() {
     <div className="flex min-h-screen w-full flex-col">
       <Header />
       <main className="flex flex-1 flex-col gap-4 p-4 md:gap-8 md:p-8">
-        <Hero />
+        <Hero 
+          title="Your Path to Greener Deliveries"
+          description="Track your electric scooter trips, analyze emissions, and get AI-powered insights to drive your business towards a sustainable future."
+        />
         <div className="grid gap-8 md:grid-cols-2 lg:grid-cols-3">
           <div className="lg:col-span-1">
             <TripForm 

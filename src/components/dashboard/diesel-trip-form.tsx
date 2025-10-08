@@ -1,0 +1,205 @@
+
+"use client";
+
+import { zodResolver } from "@hookform/resolvers/zod";
+import { useForm } from "react-hook-form";
+import type * as z from "zod";
+import { format } from "date-fns";
+
+import { Button } from "@/components/ui/button";
+import {
+  Form,
+  FormControl,
+  FormField,
+  FormItem,
+  FormLabel,
+  FormMessage,
+} from "@/components/ui/form";
+import { Input } from "@/components/ui/input";
+import {
+  Card,
+  CardContent,
+  CardDescription,
+  CardFooter,
+  CardHeader,
+  CardTitle,
+} from "@/components/ui/card";
+import { Calendar } from "@/components/ui/calendar";
+import {
+  Popover,
+  PopoverContent,
+  PopoverTrigger,
+} from "@/components/ui/popover";
+import { cn, calculateEmissions } from "@/lib/utils";
+import { CalendarIcon, Loader2, PlusCircle, Droplets } from "lucide-react";
+import { dieselFormSchema, type Trip, type TripWithEmissions, type AISuggestions } from "@/lib/types";
+import { getAISuggestions } from "@/lib/actions";
+import { useToast } from "@/hooks/use-toast";
+
+type DieselTripFormProps = {
+  onTripAdded: (trip: TripWithEmissions, suggestions: AISuggestions) => void;
+  isSubmitting: boolean;
+  setIsSubmitting: (isSubmitting: boolean) => void;
+};
+
+export function DieselTripForm({ onTripAdded, isSubmitting, setIsSubmitting }: DieselTripFormProps) {
+  const { toast } = useToast();
+  const form = useForm<z.infer<typeof dieselFormSchema>>({
+    resolver: zodResolver(dieselFormSchema),
+    defaultValues: {
+      routeName: "",
+      tripDate: new Date(),
+      distanceDriven: 0,
+    },
+  });
+
+  async function onSubmit(values: z.infer<typeof dieselFormSchema>) {
+    setIsSubmitting(true);
+    try {
+      const aiInput = {
+        vehicleType: 'Diesel' as const,
+        distanceDriven: values.distanceDriven,
+        routeName: values.routeName,
+        tripDate: values.tripDate,
+      };
+
+      const aiSuggestions = await getAISuggestions(aiInput);
+
+      const newTrip: Trip = {
+        ...values,
+        id: `trip_${Date.now()}`,
+        vehicleType: 'Diesel',
+      };
+      
+      const emissions = calculateEmissions(newTrip.distanceDriven, 'Diesel');
+      const comparisonEmissions = calculateEmissions(
+        newTrip.distanceDriven,
+        'EV'
+      );
+
+      const tripWithEmissions: TripWithEmissions = {
+        ...newTrip,
+        emissions,
+        comparisonEmissions,
+      };
+
+      onTripAdded(tripWithEmissions, aiSuggestions);
+      toast({
+        title: "Diesel Trip Added Successfully",
+        description: "Your diesel trip has been analyzed and added to the dashboard.",
+      });
+      form.reset();
+    } catch (error) {
+      console.error(error);
+      toast({
+        variant: "destructive",
+        title: "Submission Error",
+        description: "Could not process your trip. Please try again.",
+      });
+    } finally {
+      setIsSubmitting(false);
+    }
+  }
+
+  return (
+    <Card className="w-full shadow-lg">
+      <CardHeader>
+        <CardTitle className="font-headline text-2xl">Log a New Diesel Trip</CardTitle>
+        <CardDescription>
+          Enter trip details to analyze the carbon footprint of your diesel vehicle.
+        </CardDescription>
+      </CardHeader>
+      <Form {...form}>
+        <form onSubmit={form.handleSubmit(onSubmit)}>
+          <CardContent className="space-y-4">
+            <FormField
+              control={form.control}
+              name="distanceDriven"
+              render={({ field }) => (
+                <FormItem>
+                  <FormLabel>Distance Driven (km)</FormLabel>
+                   <div className="relative">
+                    <Droplets className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground" />
+                    <FormControl>
+                      <Input type="number" className="pl-8" placeholder="e.g., 150" {...field} />
+                    </FormControl>
+                  </div>
+                  <FormMessage />
+                </FormItem>
+              )}
+            />
+            <FormField
+              control={form.control}
+              name="routeName"
+              render={({ field }) => (
+                <FormItem>
+                  <FormLabel>Route Name or Location</FormLabel>
+                  <FormControl>
+                    <Input placeholder="e.g., East-Side Route" {...field} />
+                  </FormControl>
+                  <FormMessage />
+                </FormItem>
+              )}
+            />
+            <FormField
+              control={form.control}
+              name="tripDate"
+              render={({ field }) => (
+                <FormItem className="flex flex-col">
+                  <FormLabel>Trip Date</FormLabel>
+                  <Popover>
+                    <PopoverTrigger asChild>
+                      <FormControl>
+                        <Button
+                          variant={"outline"}
+                          className={cn(
+                            "w-full pl-3 text-left font-normal",
+                            !field.value && "text-muted-foreground"
+                          )}
+                        >
+                          {field.value ? (
+                            format(field.value, "PPP")
+                          ) : (
+                            <span>Pick a date</span>
+                          )}
+                          <CalendarIcon className="ml-auto h-4 w-4 opacity-50" />
+                        </Button>
+                      </FormControl>
+                    </PopoverTrigger>
+                    <PopoverContent className="w-auto p-0" align="start">
+                      <Calendar
+                        mode="single"
+                        selected={field.value}
+                        onSelect={field.onChange}
+                        disabled={(date) =>
+                          date > new Date() || date < new Date("1900-01-01")
+                        }
+                        initialFocus
+                      />
+                    </PopoverContent>
+                  </Popover>
+                  <FormMessage />
+                </FormItem>
+              )}
+            />
+          </CardContent>
+          <CardFooter>
+            <Button type="submit" className="w-full" disabled={isSubmitting}>
+              {isSubmitting ? (
+                <>
+                  <Loader2 className="mr-2 h-4 w-4 animate-spin" />
+                  Analyzing...
+                </>
+              ) : (
+                 <>
+                  <PlusCircle className="mr-2 h-4 w-4" />
+                  Add & Analyze Trip
+                </>
+              )}
+            </Button>
+          </CardFooter>
+        </form>
+      </Form>
+    </Card>
+  );
+}
