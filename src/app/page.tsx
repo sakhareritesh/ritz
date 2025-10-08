@@ -8,6 +8,7 @@ import type { TripWithEmissions, AISuggestions } from "@/lib/types";
 import { Header } from "@/components/dashboard/header";
 import { Hero } from "@/components/dashboard/hero";
 import { TripForm } from "@/components/dashboard/trip-form";
+import { BulkUploadCard } from "@/components/dashboard/bulk-upload-card";
 import { TripAnalysisCard } from "@/components/dashboard/trip-analysis-card";
 import { AiSuggestions } from "@/components/dashboard/ai-suggestions";
 import { SavingsOverview } from "@/components/dashboard/savings-overview";
@@ -52,12 +53,13 @@ function EVTrackerPage() {
           description="Track your electric scooter trips, analyze emissions, and get AI-powered insights to drive your business towards a sustainable future."
         />
         <div className="grid gap-8 md:grid-cols-2 lg:grid-cols-3">
-          <div className="lg:col-span-1">
+          <div className="lg:col-span-1 flex flex-col gap-8">
             <TripForm
               onTripAdded={handleTripAdded}
               isSubmitting={isSubmitting}
               setIsSubmitting={setIsSubmitting}
             />
+            <BulkUploadCard />
           </div>
           <div className="flex flex-col gap-8 lg:col-span-2">
             <TripAnalysisCard trip={latestTrip} isLoading={isSubmitting || areTripsLoading} />
