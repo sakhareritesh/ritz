@@ -57,6 +57,9 @@ export function TripForm({ onTripAdded, isSubmitting, setIsSubmitting }: TripFor
     defaultValues: {
       routeName: "",
       tripDate: new Date(),
+      vehicleType: "EV",
+      distanceDriven: 0,
+      batteryUsed: 0,
     },
   });
 
@@ -95,6 +98,9 @@ export function TripForm({ onTripAdded, isSubmitting, setIsSubmitting }: TripFor
       form.reset({
         routeName: "",
         tripDate: new Date(),
+        vehicleType: "EV",
+        distanceDriven: 0,
+        batteryUsed: 0,
       });
     } catch (error) {
       console.error(error);
