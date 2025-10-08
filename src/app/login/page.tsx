@@ -1,7 +1,7 @@
 
 "use client";
 
-import { useState } from "react";
+import { useState, useEffect } from "react";
 import { useAuth, useUser } from "@/firebase";
 import { useRouter } from "next/navigation";
 import {
@@ -29,34 +29,34 @@ export default function LoginPage() {
   const [password, setPassword] = useState("");
   const [error, setError] = useState<string | null>(null);
   const [isLoading, setIsLoading] = useState(false);
+  const [activeTab, setActiveTab] = useState<"signIn" | "signUp">("signIn");
 
   const auth = useAuth();
   const { user, isUserLoading } = useUser();
   const router = useRouter();
 
-  if (isUserLoading) {
-    return (
-      <div className="flex min-h-screen items-center justify-center">
-        <Loader2 className="h-12 w-12 animate-spin text-primary" />
-      </div>
-    );
-  }
+  useEffect(() => {
+    // If the user is loaded and logged in, redirect to the homepage.
+    if (!isUserLoading && user) {
+      router.push("/");
+    }
+  }, [user, isUserLoading, router]);
 
-  if (user) {
-    router.push("/");
-    return null;
-  }
+  const handleTabChange = (value: string) => {
+    setActiveTab(value as "signIn" | "signUp");
+    setError(null); // Clear errors when switching tabs
+  };
 
-  const handleAuthAction = async (action: "signIn" | "signUp") => {
+  const handleAuthAction = async () => {
     setIsLoading(true);
     setError(null);
     try {
-      if (action === "signUp") {
+      if (activeTab === "signUp") {
         await createUserWithEmailAndPassword(auth, email, password);
       } else {
         await signInWithEmailAndPassword(auth, email, password);
       }
-      // The onAuthStateChanged listener in FirebaseProvider will handle the redirect
+      // The onAuthStateChanged listener in useUser and the useEffect above will handle the redirect
     } catch (e) {
       const authError = e as AuthError;
       switch (authError.code) {
@@ -128,7 +128,7 @@ export default function LoginPage() {
       <CardFooter>
         <Button
           className="w-full"
-          onClick={() => handleAuthAction(type)}
+          onClick={handleAuthAction}
           disabled={isLoading}
         >
           {isLoading ? (
@@ -148,13 +148,24 @@ export default function LoginPage() {
     </Card>
   );
 
+  // While checking auth state or if user is logged in, show a loader.
+  // The useEffect will handle the redirect.
+  if (isUserLoading || user) {
+    return (
+      <div className="flex min-h-screen items-center justify-center">
+        <Loader2 className="h-12 w-12 animate-spin text-primary" />
+      </div>
+    );
+  }
+
+
   return (
     <div className="flex min-h-screen flex-col items-center justify-center bg-background p-4">
       <div className="mb-8 flex items-center gap-2 text-2xl font-semibold text-foreground">
         <Leaf className="h-8 w-8 text-primary" />
         <h1 className="font-headline tracking-tight">EcoTrack Analyzer</h1>
       </div>
-      <Tabs defaultValue="signIn" className="w-full max-w-sm">
+      <Tabs defaultValue="signIn" className="w-full max-w-sm" onValueChange={handleTabChange} value={activeTab}>
         <TabsList className="grid w-full grid-cols-2">
           <TabsTrigger value="signIn">Sign In</TabsTrigger>
           <TabsTrigger value="signUp">Sign Up</TabsTrigger>
