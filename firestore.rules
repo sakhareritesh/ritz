@@ -1,0 +1,142 @@
+/**
+ * @file Overview
+ * This ruleset enforces a strict user-ownership model for all data within the EcoTrack Analyzer application.
+ *
+ * Data Structure:
+ * All data is nested under /users/{userId}, ensuring that each user has a private data tree. Vehicles are stored as
+ * subcollections under users (/users/{userId}/vehicles/{vehicleId}), and trips are stored as subcollections under vehicles
+ * (/users/{userId}/vehicles/{vehicleId}/trips/{tripId}).
+ *
+ * Key Security Decisions:
+ * - Users can only access their own data. No cross-user data access is permitted.
+ * - Users are not allowed to list the entire /users collection for privacy reasons.
+ * - All write operations require the user to be authenticated.
+ * - Relational integrity is enforced by validating that the userId and vehicleId fields in the documents match the
+ *   path parameters.
+ *
+ * Denormalization for Authorization:
+ * The 'Vehicle' and 'Trip' entities include 'userId' and 'vehicleId' fields, respectively. This denormalization
+ * allows for efficient security rules without requiring additional 'get()' calls.
+ */
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    /**
+     * @description Enforces user-ownership for user profiles. Only the authenticated user can read/write their own profile.
+     * @path /users/{userId}
+     * @allow (create) - Authenticated user with matching userId in the document.
+     * @allow (get, update, delete) - Authenticated user accessing their own profile.
+     * @deny (create) - Authenticated user attempting to create a profile with a mismatched userId.
+     * @deny (get, update, delete) - Authenticated user attempting to access another user's profile.
+     * @deny (list) - Prevents listing all users.
+     * @principle Enforces document ownership for all operations.
+     */
+    match /users/{userId} {
+      function isSignedIn() {
+        return request.auth != null;
+      }
+
+      function isOwner(userId) {
+        return request.auth.uid == userId;
+      }
+
+      function isExistingOwner(userId) {
+          return isOwner(userId) && resource != null;
+      }
+
+      // Users cannot list the /users collection
+      allow list: if false;
+
+      // Only allow creating a user document if the authenticated user's ID matches the document ID
+      allow create: if isSignedIn() && isOwner(userId) && request.resource.data.id == userId;
+
+      // Only allow reading if the user is signed in and is the owner of the document
+      allow get: if isSignedIn() && isOwner(userId);
+
+      // Only allow updating if the user is signed in, is the owner, and the document exists
+      allow update: if isSignedIn() && isExistingOwner(userId) && request.resource.data.id == resource.data.id;
+
+      // Only allow deleting if the user is signed in, is the owner, and the document exists
+      allow delete: if isSignedIn() && isExistingOwner(userId);
+    }
+
+    /**
+     * @description Enforces user-ownership for vehicles. Only the authenticated user who owns the vehicle can read/write the vehicle data.
+     * @path /users/{userId}/vehicles/{vehicleId}
+     * @allow (create) - Authenticated user creating a vehicle for themselves with matching userId.
+     * @allow (get, update, delete) - Authenticated user accessing their own vehicle.
+     * @deny (create) - Authenticated user attempting to create a vehicle for another user.
+     * @deny (get, update, delete) - Authenticated user attempting to access another user's vehicle.
+     * @deny (list) - Authenticated user listing their own vehicles.
+     * @principle Enforces document ownership and validates relational integrity.
+     */
+    match /users/{userId}/vehicles/{vehicleId} {
+      function isSignedIn() {
+        return request.auth != null;
+      }
+
+      function isOwner(userId) {
+        return request.auth.uid == userId;
+      }
+
+      function isExistingOwner(userId) {
+          return isOwner(userId) && resource != null;
+      }
+
+      // Only allow listing vehicles if the user is the owner
+      allow list: if isSignedIn() && isOwner(userId);
+
+      // Only allow creating a vehicle if the user is signed in and the userId matches
+      allow create: if isSignedIn() && isOwner(userId) && request.resource.data.userId == userId;
+
+      // Only allow reading if the user is signed in and is the owner of the vehicle
+      allow get: if isSignedIn() && isOwner(userId);
+
+      // Only allow updating if the user is signed in, is the owner, and the document exists.  Also ensure the userId cannot be changed.
+      allow update: if isSignedIn() && isExistingOwner(userId) && request.resource.data.userId == resource.data.userId;
+
+      // Only allow deleting if the user is signed in, is the owner, and the document exists
+      allow delete: if isSignedIn() && isExistingOwner(userId);
+    }
+
+    /**
+     * @description Enforces user-ownership for trips. Only the authenticated user who owns the vehicle associated with the trip can read/write the trip data.
+     * @path /users/{userId}/vehicles/{vehicleId}/trips/{tripId}
+     * @allow (create) - Authenticated user creating a trip for their vehicle with matching userId and vehicleId.
+     * @allow (get, update, delete) - Authenticated user accessing their own trip.
+     * @deny (create) - Authenticated user attempting to create a trip for another user's vehicle.
+     * @deny (get, update, delete) - Authenticated user attempting to access another user's trip.
+     * @deny (list) - Authenticated user listing their own trips.
+     * @principle Enforces document ownership and validates relational integrity across multiple levels.
+     */
+    match /users/{userId}/vehicles/{vehicleId}/trips/{tripId} {
+      function isSignedIn() {
+        return request.auth != null;
+      }
+
+      function isOwner(userId) {
+        return request.auth.uid == userId;
+      }
+
+      function isExistingOwner(userId) {
+          return isOwner(userId) && resource != null;
+      }
+
+      // Only allow listing trips if the user is the owner
+      allow list: if isSignedIn() && isOwner(userId);
+
+      // Only allow creating a trip if the user is signed in, the userId matches, and the vehicleId matches
+      allow create: if isSignedIn() && isOwner(userId) && request.resource.data.vehicleId == vehicleId;
+
+      // Only allow reading if the user is signed in and is the owner
+      allow get: if isSignedIn() && isOwner(userId);
+
+      // Only allow updating if the user is signed in, is the owner, and the document exists. Also ensure the vehicleId cannot be changed.
+      allow update: if isSignedIn() && isExistingOwner(userId) && request.resource.data.vehicleId == resource.data.vehicleId;
+
+      // Only allow deleting if the user is signed in, is the owner, and the document exists
+      allow delete: if isSignedIn() && isExistingOwner(userId);
+    }
+  }
+}

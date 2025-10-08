@@ -1,0 +1,185 @@
+{
+  "entities": {
+    "User": {
+      "$schema": "http://json-schema.org/draft-07/schema#",
+      "title": "User",
+      "type": "object",
+      "description": "Represents a user of the EcoTrack Analyzer application.",
+      "properties": {
+        "id": {
+          "type": "string",
+          "description": "Unique identifier for the user.",
+          "format": "uuid"
+        },
+        "email": {
+          "type": "string",
+          "description": "Email address of the user.",
+          "format": "email"
+        },
+        "firstName": {
+          "type": "string",
+          "description": "First name of the user."
+        },
+        "lastName": {
+          "type": "string",
+          "description": "Last name of the user."
+        }
+      },
+      "required": [
+        "id",
+        "email",
+        "firstName",
+        "lastName"
+      ]
+    },
+    "Vehicle": {
+      "$schema": "http://json-schema.org/draft-07/schema#",
+      "title": "Vehicle",
+      "type": "object",
+      "description": "Represents a vehicle (EV or Diesel) used for tracking.",
+      "properties": {
+        "id": {
+          "type": "string",
+          "description": "Unique identifier for the vehicle."
+        },
+        "userId": {
+          "type": "string",
+          "description": "Reference to User. (Relationship: User 1:N Vehicle)"
+        },
+        "vehicleType": {
+          "type": "string",
+          "description": "Type of vehicle (EV or Diesel)."
+        },
+        "make": {
+          "type": "string",
+          "description": "Make of the vehicle."
+        },
+        "model": {
+          "type": "string",
+          "description": "Model of the vehicle."
+        }
+      },
+      "required": [
+        "id",
+        "userId",
+        "vehicleType",
+        "make",
+        "model"
+      ]
+    },
+    "Trip": {
+      "$schema": "http://json-schema.org/draft-07/schema#",
+      "title": "Trip",
+      "type": "object",
+      "description": "Represents a trip recorded for a vehicle.",
+      "properties": {
+        "id": {
+          "type": "string",
+          "description": "Unique identifier for the trip."
+        },
+        "vehicleId": {
+          "type": "string",
+          "description": "Reference to Vehicle. (Relationship: Vehicle 1:N Trip)"
+        },
+        "tripDate": {
+          "type": "string",
+          "description": "Date of the trip.",
+          "format": "date-time"
+        },
+        "distanceDriven": {
+          "type": "number",
+          "description": "Distance driven during the trip (in km)."
+        },
+        "batteryUsed": {
+          "type": "number",
+          "description": "Battery used during the trip (if EV)."
+        },
+        "routeName": {
+          "type": "string",
+          "description": "Name or location of the route."
+        },
+        "emissions": {
+          "type": "number",
+          "description": "Calculated emissions for the trip."
+        }
+      },
+      "required": [
+        "id",
+        "vehicleId",
+        "tripDate",
+        "distanceDriven"
+      ]
+    }
+  },
+  "auth": {
+    "providers": [
+      "password",
+      "anonymous"
+    ]
+  },
+  "firestore": {
+    "structure": [
+      {
+        "path": "/users/{userId}",
+        "definition": {
+          "entityName": "User",
+          "schema": {
+            "$ref": "#/backend/entities/User"
+          },
+          "description": "Stores user profile data. Enforces path-based ownership. The 'userId' parameter represents the unique ID of the user.",
+          "params": [
+            {
+              "name": "userId",
+              "description": "The unique identifier of the user."
+            }
+          ]
+        }
+      },
+      {
+        "path": "/users/{userId}/vehicles/{vehicleId}",
+        "definition": {
+          "entityName": "Vehicle",
+          "schema": {
+            "$ref": "#/backend/entities/Vehicle"
+          },
+          "description": "Stores vehicle data associated with a specific user. The 'userId' parameter represents the owner of the vehicle and the 'vehicleId' represents a vehicle owned by the user.",
+          "params": [
+            {
+              "name": "userId",
+              "description": "The unique identifier of the user."
+            },
+            {
+              "name": "vehicleId",
+              "description": "The unique identifier of the vehicle."
+            }
+          ]
+        }
+      },
+      {
+        "path": "/users/{userId}/vehicles/{vehicleId}/trips/{tripId}",
+        "definition": {
+          "entityName": "Trip",
+          "schema": {
+            "$ref": "#/backend/entities/Trip"
+          },
+          "description": "Stores trip data associated with a vehicle owned by a specific user.  The 'userId' parameter represents the owner of the vehicle and the 'vehicleId' represents a vehicle owned by the user, and the 'tripId' represents a specific trip for that vehicle.",
+          "params": [
+            {
+              "name": "userId",
+              "description": "The unique identifier of the user."
+            },
+            {
+              "name": "vehicleId",
+              "description": "The unique identifier of the vehicle."
+            },
+            {
+              "name": "tripId",
+              "description": "The unique identifier of the trip."
+            }
+          ]
+        }
+      }
+    ],
+    "reasoning": "The Firestore structure is designed to ensure secure and scalable data management for the EcoTrack Analyzer application. The design emphasizes authorization independence, clarity, and adherence to DBAC (Database-Based Access Control) principles. User data and associated vehicles and trips are structured to optimize security rules and application logic.\n\nThe structure is as follows:\n\n`/users/{userId}`: Stores user profile information. Security rules will ensure only the user themselves can access their profile data. This supports private data access via path-based ownership.\n\n`/users/{userId}/vehicles/{vehicleId}`: Stores vehicle data associated with a specific user. This nested structure enforces ownership (User 1:N Vehicle). The `vehicle.userId` field provides a denormalized reference, enabling independent authorization and preventing the need for `get()` calls in security rules.\n\n`/users/{userId}/vehicles/{vehicleId}/trips/{tripId}`: Stores trip data for a vehicle. This structure maintains the ownership hierarchy (User 1:N Vehicle 1:N Trip). The `trip.vehicleId` field provides a denormalized reference, ensuring authorization independence. Because the path implies ownership by the user, security rules can efficiently validate that only the authenticated user can access their trip data.\n\nThis denormalization strategy is critical for achieving authorization independence, simplifying security rules, and enabling atomic operations (transactions/batches) across parent and child documents. It avoids hierarchical authorization dependencies that could compromise data integrity and debuggability. By keeping roles in the database, we avoid custom claims and simplify overall security management.\n\nThe structural segregation ensures that all documents within a collection share the same security requirements. This uniformity significantly simplifies security rule definitions. The access modeling uses a consistent approach by employing path-based ownership and denormalization to clearly define data access rights based on user authentication.\n\nThe database enforces explicit state modeling using the `status` field (if implemented), predictable schema through predefined keys, and radical consistency with semantic naming conventions for fields and wildcards. This robust structure forms a highly maintainable and secure data framework for the application."
+  }
+}
