@@ -35,6 +35,7 @@ import { CalendarIcon, Loader2, PlusCircle, Droplets } from "lucide-react";
 import { dieselFormSchema, type Trip, type TripWithEmissions, type AISuggestions } from "@/lib/types";
 import { getAISuggestions } from "@/lib/actions";
 import { useToast } from "@/hooks/use-toast";
+import { EV_ENERGY_CONSUMPTION } from "@/lib/constants";
 
 type DieselTripFormProps = {
   onTripAdded: (trip: TripWithEmissions, suggestions: AISuggestions) => void;
@@ -74,7 +75,8 @@ export function DieselTripForm({ onTripAdded, isSubmitting, setIsSubmitting }: D
       const emissions = calculateEmissions(newTrip.distanceDriven, 'Diesel');
       const comparisonEmissions = calculateEmissions(
         newTrip.distanceDriven,
-        'EV'
+        'EV',
+        EV_ENERGY_CONSUMPTION
       );
 
       const tripWithEmissions: TripWithEmissions = {
