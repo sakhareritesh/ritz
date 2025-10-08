@@ -1,0 +1,174 @@
+
+"use client";
+
+import { useState } from "react";
+import { useAuth, useUser } from "@/firebase";
+import { useRouter } from "next/navigation";
+import {
+  createUserWithEmailAndPassword,
+  signInWithEmailAndPassword,
+  type AuthError,
+} from "firebase/auth";
+import { Button } from "@/components/ui/button";
+import {
+  Card,
+  CardContent,
+  CardDescription,
+  CardFooter,
+  CardHeader,
+  CardTitle,
+} from "@/components/ui/card";
+import { Input } from "@/components/ui/input";
+import { Label } from "@/components/ui/label";
+import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
+import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
+import { Loader2, Leaf, LogIn, UserPlus } from "lucide-react";
+
+export default function LoginPage() {
+  const [email, setEmail] = useState("");
+  const [password, setPassword] = useState("");
+  const [error, setError] = useState<string | null>(null);
+  const [isLoading, setIsLoading] = useState(false);
+
+  const auth = useAuth();
+  const { user, isUserLoading } = useUser();
+  const router = useRouter();
+
+  if (isUserLoading) {
+    return (
+      <div className="flex min-h-screen items-center justify-center">
+        <Loader2 className="h-12 w-12 animate-spin text-primary" />
+      </div>
+    );
+  }
+
+  if (user) {
+    router.push("/");
+    return null;
+  }
+
+  const handleAuthAction = async (action: "signIn" | "signUp") => {
+    setIsLoading(true);
+    setError(null);
+    try {
+      if (action === "signUp") {
+        await createUserWithEmailAndPassword(auth, email, password);
+      } else {
+        await signInWithEmailAndPassword(auth, email, password);
+      }
+      // The onAuthStateChanged listener in FirebaseProvider will handle the redirect
+    } catch (e) {
+      const authError = e as AuthError;
+      switch (authError.code) {
+        case "auth/email-already-in-use":
+          setError("This email is already in use. Try signing in instead.");
+          break;
+        case "auth/user-not-found":
+        case "auth/wrong-password":
+        case "auth/invalid-credential":
+          setError("Invalid email or password. Please try again.");
+          break;
+        case "auth/weak-password":
+          setError("The password is too weak. Please use at least 6 characters.");
+          break;
+        default:
+          setError("An unexpected error occurred. Please try again.");
+          break;
+      }
+    } finally {
+      setIsLoading(false);
+    }
+  };
+
+  const AuthForm = ({
+    type,
+  }: {
+    type: "signIn" | "signUp";
+  }) => (
+    <Card>
+      <CardHeader className="space-y-1">
+        <CardTitle className="text-2xl font-headline">
+          {type === "signUp" ? "Create an account" : "Welcome back"}
+        </CardTitle>
+        <CardDescription>
+          {type === "signUp"
+            ? "Enter your email below to create your account"
+            : "Enter your credentials to access your dashboard"}
+        </CardDescription>
+      </CardHeader>
+      <CardContent className="space-y-4">
+        {error && (
+          <Alert variant="destructive">
+            <AlertTitle>Authentication Error</AlertTitle>
+            <AlertDescription>{error}</AlertDescription>
+          </Alert>
+        )}
+        <div className="space-y-2">
+          <Label htmlFor={`${type}-email`}>Email</Label>
+          <Input
+            id={`${type}-email`}
+            type="email"
+            placeholder="m@example.com"
+            value={email}
+            onChange={(e) => setEmail(e.target.value)}
+            disabled={isLoading}
+          />
+        </div>
+        <div className="space-y-2">
+          <Label htmlFor={`${type}-password`}>Password</Label>
+          <Input
+            id={`${type}-password`}
+            type="password"
+            value={password}
+            onChange={(e) => setPassword(e.target.value)}
+            disabled={isLoading}
+          />
+        </div>
+      </CardContent>
+      <CardFooter>
+        <Button
+          className="w-full"
+          onClick={() => handleAuthAction(type)}
+          disabled={isLoading}
+        >
+          {isLoading ? (
+            <Loader2 className="mr-2 h-4 w-4 animate-spin" />
+          ) : type === "signUp" ? (
+            <UserPlus className="mr-2 h-4 w-4" />
+          ) : (
+            <LogIn className="mr-2 h-4 w-4" />
+          )}
+          {isLoading
+            ? "Processing..."
+            : type === "signUp"
+            ? "Sign Up"
+            : "Sign In"}
+        </Button>
+      </CardFooter>
+    </Card>
+  );
+
+  return (
+    <div className="flex min-h-screen flex-col items-center justify-center bg-background p-4">
+      <div className="mb-8 flex items-center gap-2 text-2xl font-semibold text-foreground">
+        <Leaf className="h-8 w-8 text-primary" />
+        <h1 className="font-headline tracking-tight">EcoTrack Analyzer</h1>
+      </div>
+      <Tabs defaultValue="signIn" className="w-full max-w-sm">
+        <TabsList className="grid w-full grid-cols-2">
+          <TabsTrigger value="signIn">Sign In</TabsTrigger>
+          <TabsTrigger value="signUp">Sign Up</TabsTrigger>
+        </TabsList>
+        <TabsContent value="signIn">
+            <AuthForm type="signIn" />
+        </TabsContent>
+        <TabsContent value="signUp">
+            <AuthForm type="signUp" />
+        </TabsContent>
+      </Tabs>
+      <p className="mt-8 text-center text-sm text-muted-foreground">
+        Your journey to sustainability starts here.
+      </p>
+    </div>
+  );
+}

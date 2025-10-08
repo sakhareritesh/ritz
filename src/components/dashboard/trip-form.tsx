@@ -1,3 +1,4 @@
+
 "use client";
 
 import { zodResolver } from "@hookform/resolvers/zod";
@@ -5,6 +6,9 @@ import { useForm } from "react-hook-form";
 import type * as z from "zod";
 import { format } from "date-fns";
 import { useEffect } from "react";
+import { collection } from "firebase/firestore";
+import { useFirestore, useUser, addDocumentNonBlocking } from "@/firebase";
+
 
 import { Button } from "@/components/ui/button";
 import {
@@ -54,6 +58,9 @@ type TripFormProps = {
 
 export function TripForm({ onTripAdded, isSubmitting, setIsSubmitting }: TripFormProps) {
   const { toast } = useToast();
+  const firestore = useFirestore();
+  const { user } = useUser();
+
   const form = useForm<z.infer<typeof evFormSchema>>({
     resolver: zodResolver(evFormSchema),
     defaultValues: {
@@ -83,11 +90,21 @@ export function TripForm({ onTripAdded, isSubmitting, setIsSubmitting }: TripFor
     if (distanceDriven > 0 && energyConsumption > 0) {
       const estimatedBatteryUsed = (distanceDriven * energyConsumption) / 100;
       form.setValue('batteryUsed', parseFloat(estimatedBatteryUsed.toFixed(2)));
+    } else {
+        form.setValue('batteryUsed', 0);
     }
   }, [distanceDriven, energyConsumption, form]);
 
 
   async function onSubmit(values: z.infer<typeof evFormSchema>) {
+    if (!user) {
+        toast({
+            variant: "destructive",
+            title: "Authentication Error",
+            description: "You must be logged in to add a trip.",
+        });
+        return;
+    }
     setIsSubmitting(true);
     try {
       const aiInput = {
@@ -100,28 +117,21 @@ export function TripForm({ onTripAdded, isSubmitting, setIsSubmitting }: TripFor
 
       const aiSuggestions = await getAISuggestions(aiInput);
 
-      const newTrip: Trip = {
+      const newTrip: Omit<TripWithEmissions, 'id'> = {
         ...values,
-        id: `trip_${Date.now()}`,
         vehicleType: 'EV',
+        emissions: calculateEmissions(values.distanceDriven, 'EV', values.energyConsumption),
+        comparisonEmissions: calculateEmissions(values.distanceDriven, 'Diesel'),
+        userId: user.uid,
       };
       
-      const emissions = calculateEmissions(newTrip.distanceDriven, 'EV', newTrip.energyConsumption);
-      const comparisonEmissions = calculateEmissions(
-        newTrip.distanceDriven,
-        'Diesel'
-      );
+      const tripsColRef = collection(firestore, `users/${user.uid}/trips`);
+      await addDocumentNonBlocking(tripsColRef, newTrip);
 
-      const tripWithEmissions: TripWithEmissions = {
-        ...newTrip,
-        emissions,
-        comparisonEmissions,
-      };
-
-      onTripAdded(tripWithEmissions, aiSuggestions);
+      onTripAdded(newTrip as TripWithEmissions, aiSuggestions);
       toast({
         title: "EV Trip Added Successfully",
-        description: "Your scooter trip has been analyzed and added to the dashboard.",
+        description: "Your scooter trip has been saved and analyzed.",
       });
       form.reset();
     } catch (error) {
@@ -178,7 +188,7 @@ export function TripForm({ onTripAdded, isSubmitting, setIsSubmitting }: TripFor
                 <FormItem>
                   <FormLabel>Distance Driven (km)</FormLabel>
                   <FormControl>
-                    <Input type="number" placeholder="e.g., 50" {...field} />
+                    <Input type="number" placeholder="e.g., 50" {...field} onChange={e => field.onChange(e.target.valueAsNumber)} />
                   </FormControl>
                   <FormMessage />
                 </FormItem>
@@ -191,7 +201,7 @@ export function TripForm({ onTripAdded, isSubmitting, setIsSubmitting }: TripFor
                 <FormItem>
                   <FormLabel>Energy Consumption (kWh/100km)</FormLabel>
                   <FormControl>
-                    <Input type="number" step="0.1" {...field} />
+                    <Input type="number" step="0.1" {...field} onChange={e => field.onChange(e.target.valueAsNumber)} />
                   </FormControl>
                    <FormDescription>
                       Default for model, can be edited for this trip.
@@ -209,7 +219,7 @@ export function TripForm({ onTripAdded, isSubmitting, setIsSubmitting }: TripFor
                    <div className="relative">
                     <Zap className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground" />
                     <FormControl>
-                      <Input type="number" className="pl-8" placeholder="e.g., 1.5" {...field} />
+                      <Input type="number" className="pl-8" placeholder="e.g., 1.5" {...field} onChange={e => field.onChange(e.target.valueAsNumber)} />
                     </FormControl>
                   </div>
                    <FormDescription>

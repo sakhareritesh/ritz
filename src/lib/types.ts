@@ -1,11 +1,16 @@
+
 import { z } from "zod";
 import { evModels } from "./ev-models";
+import { Timestamp } from "firebase/firestore";
 
 export const vehicleTypes = ["EV", "Diesel"] as const;
 export const vehicleTypeEnum = z.enum(vehicleTypes);
 export type VehicleType = z.infer<typeof vehicleTypeEnum>;
 
 const evModelIds = evModels.map(model => model.id) as [string, ...string[]];
+
+const tripDateSchema = z.union([z.instanceof(Date), z.instanceof(Timestamp)])
+  .transform(val => val instanceof Timestamp ? val.toDate() : val);
 
 export const evFormSchema = z.object({
   distanceDriven: z.coerce.number().positive({ message: "Distance must be a positive number." }),
@@ -22,11 +27,24 @@ export const dieselFormSchema = z.object({
   tripDate: z.date({ required_error: "A date for the trip is required." }),
 });
 
-export type Trip = (z.infer<typeof evFormSchema> | z.infer<typeof dieselFormSchema>) & { 
-  id: string;
-  vehicleType: VehicleType;
-};
+// This is the shape of the data stored in Firestore
+export const tripSchemaFirestore = z.intersection(
+    z.union([
+        evFormSchema,
+        dieselFormSchema
+    ]),
+    z.object({
+        id: z.string().optional(), // ID is added by Firestore
+        userId: z.string(),
+        vehicleType: vehicleTypeEnum,
+        tripDate: tripDateSchema, // To handle Firestore Timestamps
+    })
+);
 
+// This is the shape of the data used in the application components
+export type Trip = z.infer<typeof tripSchemaFirestore> & {
+    id: string; // ID is guaranteed in the app
+};
 
 export type TripWithEmissions = Trip & {
   emissions: number;

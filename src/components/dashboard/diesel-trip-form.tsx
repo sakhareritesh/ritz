@@ -5,6 +5,8 @@ import { zodResolver } from "@hookform/resolvers/zod";
 import { useForm } from "react-hook-form";
 import type * as z from "zod";
 import { format } from "date-fns";
+import { collection } from "firebase/firestore";
+import { useFirestore, useUser, addDocumentNonBlocking } from "@/firebase";
 
 import { Button } from "@/components/ui/button";
 import {
@@ -45,6 +47,9 @@ type DieselTripFormProps = {
 
 export function DieselTripForm({ onTripAdded, isSubmitting, setIsSubmitting }: DieselTripFormProps) {
   const { toast } = useToast();
+  const firestore = useFirestore();
+  const { user } = useUser();
+
   const form = useForm<z.infer<typeof dieselFormSchema>>({
     resolver: zodResolver(dieselFormSchema),
     defaultValues: {
@@ -55,6 +60,14 @@ export function DieselTripForm({ onTripAdded, isSubmitting, setIsSubmitting }: D
   });
 
   async function onSubmit(values: z.infer<typeof dieselFormSchema>) {
+    if (!user) {
+      toast({
+        variant: "destructive",
+        title: "Authentication Error",
+        description: "You must be logged in to add a trip.",
+      });
+      return;
+    }
     setIsSubmitting(true);
     try {
       const aiInput = {
@@ -66,29 +79,25 @@ export function DieselTripForm({ onTripAdded, isSubmitting, setIsSubmitting }: D
 
       const aiSuggestions = await getAISuggestions(aiInput);
 
-      const newTrip: Trip = {
+      const newTrip: Omit<TripWithEmissions, 'id'> = {
         ...values,
-        id: `trip_${Date.now()}`,
         vehicleType: 'Diesel',
+        emissions: calculateEmissions(values.distanceDriven, 'Diesel'),
+        comparisonEmissions: calculateEmissions(
+          values.distanceDriven,
+          'EV',
+          EV_ENERGY_CONSUMPTION
+        ),
+        userId: user.uid,
       };
       
-      const emissions = calculateEmissions(newTrip.distanceDriven, 'Diesel');
-      const comparisonEmissions = calculateEmissions(
-        newTrip.distanceDriven,
-        'EV',
-        EV_ENERGY_CONSUMPTION
-      );
+      const tripsColRef = collection(firestore, `users/${user.uid}/trips`);
+      await addDocumentNonBlocking(tripsColRef, newTrip);
 
-      const tripWithEmissions: TripWithEmissions = {
-        ...newTrip,
-        emissions,
-        comparisonEmissions,
-      };
-
-      onTripAdded(tripWithEmissions, aiSuggestions);
+      onTripAdded(newTrip as TripWithEmissions, aiSuggestions); // The ID will be added by Firestore, but we can update UI optimistically
       toast({
         title: "Diesel Trip Added Successfully",
-        description: "Your diesel trip has been analyzed and added to the dashboard.",
+        description: "Your diesel trip has been saved and analyzed.",
       });
       form.reset();
     } catch (error) {
@@ -123,7 +132,7 @@ export function DieselTripForm({ onTripAdded, isSubmitting, setIsSubmitting }: D
                    <div className="relative">
                     <Droplets className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground" />
                     <FormControl>
-                      <Input type="number" className="pl-8" placeholder="e.g., 150" {...field} />
+                      <Input type="number" className="pl-8" placeholder="e.g., 150" {...field} onChange={e => field.onChange(e.target.valueAsNumber)} />
                     </FormControl>
                   </div>
                   <FormMessage />
