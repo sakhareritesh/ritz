@@ -55,7 +55,7 @@ export function DieselTripForm({ onTripAdded, isSubmitting, setIsSubmitting }: D
     defaultValues: {
       routeName: "",
       tripDate: new Date(),
-      distanceDriven: 0,
+      distanceDriven: undefined,
     },
   });
 
@@ -69,46 +69,47 @@ export function DieselTripForm({ onTripAdded, isSubmitting, setIsSubmitting }: D
       return;
     }
     setIsSubmitting(true);
+
+    // Prepare trip data
+    const newTrip: Omit<TripWithEmissions, 'id'> = {
+      ...values,
+      vehicleType: 'Diesel',
+      emissions: calculateEmissions(values.distanceDriven, 'Diesel'),
+      comparisonEmissions: calculateEmissions(
+        values.distanceDriven,
+        'EV',
+        EV_ENERGY_CONSUMPTION
+      ),
+      userId: user.uid,
+    };
+
+    // 1. Save trip to Firestore non-blockingly
+    const tripsColRef = collection(firestore, `users/${user.uid}/trips`);
+    addDocumentNonBlocking(tripsColRef, newTrip);
+
+    // 2. Show immediate feedback
+    toast({
+      title: "Diesel Trip Added",
+      description: "Your trip is saved. Analyzing for suggestions...",
+    });
+    form.reset({ routeName: '', tripDate: new Date(), distanceDriven: undefined });
+
+    // 3. Fetch AI suggestions in the background
     try {
-      const aiInput = {
-        vehicleType: 'Diesel' as const,
-        distanceDriven: values.distanceDriven,
-        routeName: values.routeName,
-        tripDate: values.tripDate,
-      };
-
-      const aiSuggestions = await getAISuggestions(aiInput);
-
-      const newTrip: Omit<TripWithEmissions, 'id'> = {
-        ...values,
-        vehicleType: 'Diesel',
-        emissions: calculateEmissions(values.distanceDriven, 'Diesel'),
-        comparisonEmissions: calculateEmissions(
-          values.distanceDriven,
-          'EV',
-          EV_ENERGY_CONSUMPTION
-        ),
-        userId: user.uid,
-      };
-      
-      const tripsColRef = collection(firestore, `users/${user.uid}/trips`);
-      await addDocumentNonBlocking(tripsColRef, newTrip);
-
-      onTripAdded(newTrip as TripWithEmissions, aiSuggestions); // The ID will be added by Firestore, but we can update UI optimistically
-      toast({
-        title: "Diesel Trip Added Successfully",
-        description: "Your diesel trip has been saved and analyzed.",
-      });
-      form.reset();
+        const aiInput = {
+            vehicleType: 'Diesel' as const,
+            distanceDriven: values.distanceDriven,
+            routeName: values.routeName,
+            tripDate: values.tripDate,
+        };
+        const aiSuggestions = await getAISuggestions(aiInput);
+        onTripAdded(newTrip as TripWithEmissions, aiSuggestions); // Update suggestions UI
     } catch (error) {
-      console.error(error);
-      toast({
-        variant: "destructive",
-        title: "Submission Error",
-        description: "Could not process your trip. Please try again.",
-      });
+        console.error("AI suggestion error:", error);
+        // Optionally update UI to show that suggestions failed
+        onTripAdded(newTrip as TripWithEmissions, { suggestions: ["Could not fetch AI suggestions at this time."] });
     } finally {
-      setIsSubmitting(false);
+        setIsSubmitting(false); // UI is now interactive again
     }
   }
 
@@ -132,7 +133,7 @@ export function DieselTripForm({ onTripAdded, isSubmitting, setIsSubmitting }: D
                    <div className="relative">
                     <Droplets className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground" />
                     <FormControl>
-                      <Input type="number" className="pl-8" placeholder="e.g., 150" {...field} onChange={e => field.onChange(isNaN(e.target.valueAsNumber) ? 0 : e.target.valueAsNumber)} />
+                      <Input type="number" className="pl-8" placeholder="e.g., 150" {...field} onChange={e => field.onChange(e.target.value === '' ? undefined : e.target.valueAsNumber)} />
                     </FormControl>
                   </div>
                   <FormMessage />

@@ -13,12 +13,12 @@ const tripDateSchema = z.union([z.instanceof(Date), z.instanceof(Timestamp)])
   .transform(val => val instanceof Timestamp ? val.toDate() : val);
 
 export const evFormSchema = z.object({
-  distanceDriven: z.coerce.number().positive({ message: "Distance must be a positive number." }),
+  distanceDriven: z.coerce.number().positive({ message: "Distance must be a positive number." }).optional().nullable(),
   routeName: z.string().min(3, { message: "Route name must be at least 3 characters." }),
   tripDate: z.date({ required_error: "A date for the trip is required." }),
   evModel: z.enum(evModelIds),
   energyConsumption: z.coerce.number().positive(),
-  batteryUsed: z.coerce.number().positive(),
+  batteryUsed: z.coerce.number().positive().optional().nullable(),
 });
 
 export const dieselFormSchema = z.object({
@@ -30,7 +30,10 @@ export const dieselFormSchema = z.object({
 // This is the shape of the data stored in Firestore
 export const tripSchemaFirestore = z.intersection(
     z.union([
-        evFormSchema,
+        evFormSchema.extend({
+            distanceDriven: z.coerce.number().positive(),
+            batteryUsed: z.coerce.number().positive(),
+        }),
         dieselFormSchema
     ]),
     z.object({
