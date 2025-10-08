@@ -1,3 +1,4 @@
+
 "use client";
 
 import {
@@ -22,6 +23,7 @@ import { Button } from "@/components/ui/button";
 import type { TripWithEmissions } from "@/lib/types";
 import { formatNumber } from "@/lib/utils";
 import { format } from "date-fns";
+import { Timestamp } from "firebase/firestore";
 
 type ReportDialogProps = {
   children: React.ReactNode;
@@ -44,6 +46,13 @@ export function ReportDialog({ children, trips }: ReportDialogProps) {
   const handlePrint = () => {
     window.print();
   };
+
+  const getDisplayDate = (dateValue: Date | Timestamp) => {
+    if (dateValue instanceof Timestamp) {
+      return dateValue.toDate();
+    }
+    return dateValue;
+  }
 
   return (
     <Dialog>
@@ -73,7 +82,7 @@ export function ReportDialog({ children, trips }: ReportDialogProps) {
             <TableBody>
               {trips.map((trip) => (
                 <TableRow key={trip.id}>
-                  <TableCell>{format(trip.tripDate, "PP")}</TableCell>
+                  <TableCell>{format(getDisplayDate(trip.tripDate), "PP")}</TableCell>
                   <TableCell className="font-medium">{trip.routeName}</TableCell>
                   <TableCell>{trip.vehicleType}</TableCell>
                   <TableCell className="text-right">{formatNumber(trip.distanceDriven, 0)}</TableCell>
