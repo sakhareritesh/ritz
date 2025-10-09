@@ -41,7 +41,7 @@ export function AiSuggestions({ suggestions, isLoading }: AiSuggestionsProps) {
         </CardHeader>
         <CardContent className="p-0 mt-2">
           <p className="text-muted-foreground">
-            Optimization tips from our AI will appear here after you analyze a trip.
+            Optimization tips will appear here after you analyze a trip.
           </p>
         </CardContent>
       </Card>

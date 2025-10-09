@@ -59,7 +59,7 @@ export function Header() {
   return (
     <header className="sticky top-0 z-30 flex h-20 items-center gap-4 border-b bg-background/80 px-4 backdrop-blur-sm md:px-6 justify-between">
       <Link href="/" className="flex items-center gap-2">
-        <WelyftLogoIcon className="h-20 w-20" />
+        <WelyftLogoIcon className="h-24 w-24" />
       </Link>
       
       <div className="flex items-center gap-4">

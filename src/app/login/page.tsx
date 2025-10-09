@@ -180,7 +180,7 @@ export default function LoginPage() {
     <div className="flex min-h-screen flex-col items-center justify-center p-4">
       <div className="mb-8 flex items-center gap-3 text-2xl font-semibold text-foreground">
         {/* Your logo component will be rendered here */}
-        <WelyftLogoIcon className="h-20 w-20" />
+        <WelyftLogoIcon className="h-24 w-24" />
       </div>
       <Tabs defaultValue="signIn" className="w-full max-w-sm" onValueChange={handleTabChange} value={activeTab}>
         <TabsList className="grid w-full grid-cols-2">
