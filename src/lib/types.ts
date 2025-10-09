@@ -29,21 +29,23 @@ export const dieselFormSchema = z.object({
 
 // This is the shape of the data stored in Firestore
 export const tripSchemaFirestore = z.intersection(
-    z.union([
-        evFormSchema.extend({
-            distanceDriven: z.coerce.number().positive(),
-            batteryUsed: z.coerce.number().positive(),
-        }),
-        dieselFormSchema.extend({
-            distanceDriven: z.coerce.number().positive(),
-        })
-    ]),
     z.object({
         id: z.string().optional(), // ID is added later
         userId: z.string(),
         vehicleType: vehicleTypeEnum,
         tripDate: tripDateSchema, // To handle Firestore Timestamps
-    })
+        routeName: z.string(),
+        distanceDriven: z.coerce.number().positive(),
+    }),
+    z.discriminatedUnion("vehicleType", [
+        evFormSchema.extend({
+            vehicleType: z.literal("EV"),
+            batteryUsed: z.coerce.number().positive(),
+        }),
+        dieselFormSchema.extend({
+            vehicleType: z.literal("Diesel"),
+        })
+    ])
 );
 
 // This is the shape of the data used in the application components
@@ -60,3 +62,4 @@ export type TripWithEmissions = Trip & {
 export type AISuggestions = {
   suggestions: string[];
 };
+

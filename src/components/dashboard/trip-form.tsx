@@ -125,20 +125,27 @@ export function TripForm({ onTripAdded, isSubmitting, setIsSubmitting }: TripFor
 
 
     // Prepare trip data
-    const tripData: Omit<TripWithEmissions, 'id'> = {
-      ...values,
-      distanceDriven: distanceNum,
-      batteryUsed: batteryUsedNum,
-      vehicleType: 'EV',
-      emissions: calculateEmissions(distanceNum, 'EV', values.energyConsumption),
-      comparisonEmissions: calculateEmissions(distanceNum, 'Diesel'),
+    const tripData: Omit<TripWithEmissions, 'id' | 'emissions' | 'comparisonEmissions'> = {
       userId: user.uid,
+      vehicleType: 'EV',
       tripDate: values.tripDate, // Keep as JS Date for now
+      routeName: values.routeName,
+      distanceDriven: distanceNum,
+      evModel: values.evModel,
+      energyConsumption: values.energyConsumption,
+      batteryUsed: batteryUsedNum,
     };
+
+    const tripDataWithEmissions = {
+        ...tripData,
+        emissions: calculateEmissions(distanceNum, 'EV', values.energyConsumption),
+        comparisonEmissions: calculateEmissions(distanceNum, 'Diesel'),
+    }
+
 
     // 1. Save trip to Firestore non-blockingly
     const tripsColRef = collection(firestore, `users/${user.uid}/trips`);
-    addDocumentNonBlocking<Omit<TripWithEmissions, 'id'>>(tripsColRef, tripData);
+    addDocumentNonBlocking<Omit<TripWithEmissions, 'id'>>(tripsColRef, tripDataWithEmissions);
 
     // 2. Show immediate feedback and reset form
     toast({
