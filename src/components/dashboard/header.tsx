@@ -29,10 +29,10 @@ export function Header() {
   };
 
   return (
-    <header className="sticky top-0 z-30 flex h-16 items-center gap-4 border-b bg-background/80 px-4 backdrop-blur-sm md:px-6 justify-between">
+    <header className="sticky top-0 z-30 flex h-20 items-center gap-4 border-b bg-background/80 px-4 backdrop-blur-sm md:px-6 justify-between">
       <Link href="/" className="flex items-center gap-2">
         {/* Your logo component will be rendered here */}
-        <WelyftLogoIcon className="h-12 w-12" />
+        <WelyftLogoIcon className="h-16 w-16" />
       </Link>
       <div className="flex items-center gap-4">
         <nav className="hidden md:flex items-center gap-2">
