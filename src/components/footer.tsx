@@ -1,8 +1,9 @@
 
 import { Button } from "@/components/ui/button";
 import { ReportDialog } from "@/components/dashboard/report-dialog";
+import { GraphReportDialog } from "@/components/dashboard/graph-report-dialog";
 import type { TripWithEmissions } from "@/lib/types";
-import { FileText } from "lucide-react";
+import { FileText, BarChart2 } from "lucide-react";
 
 type AppFooterProps = {
   trips: TripWithEmissions[];
@@ -22,6 +23,12 @@ export function AppFooter({ trips }: AppFooterProps) {
                 Generate Report
               </Button>
             </ReportDialog>
+            <GraphReportDialog trips={trips}>
+                <Button variant="default" size="sm">
+                    <BarChart2 className="mr-2 h-4 w-4" />
+                    Download Graph
+                </Button>
+            </GraphReportDialog>
         </div>
       )}
     </footer>
