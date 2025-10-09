@@ -49,7 +49,7 @@ const AuthForm = ({
   return (
     <Card>
       <CardHeader className="space-y-1">
-        <CardTitle className="text-2xl font-headline">
+        <CardTitle>
           {type === "signUp" ? "Create an account" : "Welcome back"}
         </CardTitle>
         <CardDescription>
@@ -177,7 +177,7 @@ export default function LoginPage() {
 
 
   return (
-    <div className="flex min-h-screen flex-col items-center justify-center bg-background p-4">
+    <div className="flex min-h-screen flex-col items-center justify-center p-4">
       <div className="mb-8 flex items-center gap-3 text-2xl font-semibold text-foreground">
         {/* Your logo component will be rendered here */}
         <WelyftLogoIcon className="h-20 w-20" />
