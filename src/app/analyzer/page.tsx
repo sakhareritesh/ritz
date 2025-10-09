@@ -6,7 +6,6 @@ import { useFirestore, useUser, useCollection, useMemoFirebase } from "@/firebas
 import type { TripWithEmissions } from "@/lib/types";
 import { Header } from "@/components/dashboard/header";
 import { Hero } from "@/components/dashboard/hero";
-import { BulkUploadCard } from "@/components/dashboard/bulk-upload-card";
 import { AppFooter } from "@/components/footer";
 import { AuthGuard } from "@/components/auth-guard";
 
@@ -32,13 +31,11 @@ function AnalyzerPage() {
       <Header />
       <main className="flex flex-1 flex-col gap-4 p-4 md:gap-8 md:p-8">
         <Hero
-          title="Bulk Data Analyzer"
-          description="Upload your entire fleet's trip data using an Excel or CSV file. We'll process it, calculate emissions, and add it to your dashboards for a complete overview."
+          title="Data Analyzer"
+          description="Analyze your entire fleet's trip data. We'll process it, calculate emissions, and add it to your dashboards for a complete overview."
         />
         <div className="grid place-items-center gap-8">
-            <div className="w-full max-w-2xl">
-                 <BulkUploadCard />
-            </div>
+           
         </div>
       </main>
       <AppFooter trips={trips || []} />
