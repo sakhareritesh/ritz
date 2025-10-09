@@ -11,8 +11,8 @@ type AppFooterProps = {
 
 export function AppFooter({ trips }: AppFooterProps) {
   return (
-    <footer className="flex items-center justify-between border-t bg-background px-4 py-3 md:px-6">
-      <p className="text-sm text-muted-foreground">
+    <footer className="flex flex-col sm:flex-row items-center justify-between gap-4 border-t bg-background px-4 py-3 md:px-6">
+      <p className="text-sm text-muted-foreground text-center sm:text-left">
         &copy; 2025 welyft analyzer
       </p>
       {trips.length > 0 && (

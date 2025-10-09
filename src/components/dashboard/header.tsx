@@ -59,7 +59,7 @@ export function Header() {
   return (
     <header className="sticky top-0 z-30 flex h-20 items-center gap-4 border-b bg-background/80 px-4 backdrop-blur-sm md:px-6 justify-between">
       <Link href="/" className="flex items-center gap-2">
-        <WelyftLogoIcon className="h-24 w-24" />
+        <WelyftLogoIcon className="h-12 w-28 md:h-24 md:w-24" />
       </Link>
       
       <div className="flex items-center gap-4">
@@ -106,7 +106,10 @@ export function Header() {
               </Button>
             </SheetTrigger>
             <SheetContent side="left">
-              <nav className="grid gap-4 text-lg font-medium mt-8">
+                <Link href="/" className="flex items-center gap-2 mb-8">
+                    <WelyftLogoIcon className="h-12 w-28" />
+                </Link>
+              <nav className="grid gap-4 text-lg font-medium">
                 {navLinks}
               </nav>
             </SheetContent>

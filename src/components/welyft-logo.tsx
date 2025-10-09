@@ -3,7 +3,7 @@ import { cn } from "@/lib/utils";
 import Image from "next/image";
 
 export const WelyftLogoIcon = ({ className }: { className?: string }) => (
-    <div className={cn("relative h-8 w-8", className)}>
+    <div className={cn("relative h-12 w-28 md:h-24 md:w-24", className)}>
         <Image
             src="/welyft-logo.png"
             alt="welyft logo"
