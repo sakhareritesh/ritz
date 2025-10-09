@@ -390,3 +390,5 @@ export function ReportDialog({ children, trips }: ReportDialogProps) {
     </Dialog>
   );
 }
+
+    
