@@ -49,6 +49,7 @@ function DieselTrackerPage() {
         <Hero
           title="Diesel Fleet Analysis"
           description="Log your diesel vehicle trips to analyze their carbon footprint and discover potential savings from switching to EVs."
+          imageId="diesel-scooter-hero"
         />
         <div className="grid gap-8 md:grid-cols-2 lg:grid-cols-3">
           <div className="lg:col-span-1 flex flex-col gap-8">

@@ -11,6 +11,12 @@
       "description": "A modern white EV delivery scooter with a storage box.",
       "imageUrl": "/ev-logo.png",
       "imageHint": "delivery scooter"
+    },
+    {
+      "id": "diesel-scooter-hero",
+      "description": "A delivery scooter representing the diesel fleet.",
+      "imageUrl": "/diesel-logo.png",
+      "imageHint": "delivery scooter"
     }
   ]
 }
