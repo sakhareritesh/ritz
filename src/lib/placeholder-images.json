@@ -9,7 +9,7 @@
     {
       "id": "ev-scooter-hero",
       "description": "A modern white EV delivery scooter with a storage box.",
-      "imageUrl": "https://storage.googleapis.com/aifire.appspot.com/user-uploads/q-and-a-1-49666/1723528434771-welyft-scooter.png",
+      "imageUrl": "/ev-logo.png",
       "imageHint": "delivery scooter"
     }
   ]
