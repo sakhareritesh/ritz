@@ -66,10 +66,10 @@ export function TripForm({ onTripAdded, isSubmitting, setIsSubmitting }: TripFor
     defaultValues: {
       routeName: "",
       tripDate: new Date(),
-      distanceDriven: "" as any,
+      distanceDriven: "",
       evModel: evModels[0].id,
       energyConsumption: evModels[0].energyConsumption,
-      batteryUsed: "" as any,
+      batteryUsed: "",
     },
   });
   
@@ -93,7 +93,7 @@ export function TripForm({ onTripAdded, isSubmitting, setIsSubmitting }: TripFor
       const estimatedBatteryUsed = (distanceNum * consumptionNum) / 100;
       form.setValue('batteryUsed', parseFloat(estimatedBatteryUsed.toFixed(2)));
     } else {
-        form.setValue('batteryUsed', "" as any);
+        form.setValue('batteryUsed', "");
     }
   }, [distanceDriven, energyConsumption, form]);
 
@@ -125,7 +125,7 @@ export function TripForm({ onTripAdded, isSubmitting, setIsSubmitting }: TripFor
 
 
     // Prepare trip data
-    const tripData: Omit<TripWithEmissions, 'id' | 'tripDate'> & { tripDate: Date | Timestamp } = {
+    const tripData: Omit<TripWithEmissions, 'id'> = {
       ...values,
       distanceDriven: distanceNum,
       batteryUsed: batteryUsedNum,
@@ -133,14 +133,12 @@ export function TripForm({ onTripAdded, isSubmitting, setIsSubmitting }: TripFor
       emissions: calculateEmissions(distanceNum, 'EV', values.energyConsumption),
       comparisonEmissions: calculateEmissions(distanceNum, 'Diesel'),
       userId: user.uid,
+      tripDate: values.tripDate, // Keep as JS Date for now
     };
-    
-    // Convert JS Date to Firestore Timestamp for serialization
-    tripData.tripDate = Timestamp.fromDate(values.tripDate);
 
     // 1. Save trip to Firestore non-blockingly
     const tripsColRef = collection(firestore, `users/${user.uid}/trips`);
-    addDocumentNonBlocking<Omit<TripWithEmissions, 'id'>>(tripsColRef, tripData as Omit<TripWithEmissions, 'id'>);
+    addDocumentNonBlocking<Omit<TripWithEmissions, 'id'>>(tripsColRef, tripData);
 
     // 2. Show immediate feedback and reset form
     toast({
@@ -150,10 +148,10 @@ export function TripForm({ onTripAdded, isSubmitting, setIsSubmitting }: TripFor
     form.reset({
       routeName: "",
       tripDate: new Date(),
-      distanceDriven: "" as any,
+      distanceDriven: "",
       evModel: evModels[0].id,
       energyConsumption: evModels[0].energyConsumption,
-      batteryUsed: "" as any,
+      batteryUsed: "",
     });
     
     // 3. Fetch AI suggestions in the background
@@ -163,7 +161,7 @@ export function TripForm({ onTripAdded, isSubmitting, setIsSubmitting }: TripFor
         distanceDriven: distanceNum,
         routeName: values.routeName,
         tripDate: values.tripDate,
-        batteryUsed: values.batteryUsed,
+        batteryUsed: values.batteryUsed as number,
       };
       const aiSuggestions = await getAISuggestions(aiInput);
       onTripAdded(aiSuggestions);
@@ -217,7 +215,7 @@ export function TripForm({ onTripAdded, isSubmitting, setIsSubmitting }: TripFor
                 <FormItem>
                   <FormLabel>Distance Driven (km)</FormLabel>
                   <FormControl>
-                    <Input type="number" placeholder="e.g., 50" {...field} onChange={e => field.onChange(e.target.value === '' ? '' : e.target.valueAsNumber)} />
+                    <Input type="number" placeholder="e.g., 50" {...field} value={field.value ?? ''} onChange={e => field.onChange(e.target.value === '' ? '' : e.target.value)} />
                   </FormControl>
                   <FormMessage />
                 </FormItem>
@@ -248,7 +246,7 @@ export function TripForm({ onTripAdded, isSubmitting, setIsSubmitting }: TripFor
                    <div className="relative">
                     <Zap className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground" />
                     <FormControl>
-                      <Input type="number" className="pl-8" placeholder="e.g., 1.5" {...field} onChange={e => field.onChange(e.target.value === '' ? '' : e.target.valueAsNumber)} />
+                      <Input type="number" className="pl-8" placeholder="e.g., 1.5" {...field} value={field.value ?? ''} onChange={e => field.onChange(e.target.value === '' ? '' : e.target.value)} />
                     </FormControl>
                   </div>
                    <FormDescription>

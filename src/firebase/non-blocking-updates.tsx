@@ -11,9 +11,12 @@ import {
   DocumentReference,
   SetOptions,
   Firestore,
+  Timestamp,
 } from 'firebase/firestore';
 import { errorEmitter } from '@/firebase/error-emitter';
 import {FirestorePermissionError} from '@/firebase/errors';
+import type { Trip, TripWithEmissions } from '@/lib/types';
+
 
 /**
  * Initiates a setDoc operation for a document reference.
@@ -40,7 +43,7 @@ export function setDocumentNonBlocking(docRef: DocumentReference, data: any, opt
  * Does NOT await the write operation internally.
  * Returns the new document object with its ID.
  */
-export function addDocumentNonBlocking<T>(colRef: CollectionReference, data: Omit<T, 'id'>): T & { id: string } {
+export function addDocumentNonBlocking<T extends { tripDate: Date | Timestamp }>(colRef: CollectionReference, data: Omit<T, 'id'>): T & { id: string } {
   // 1. Create a reference to a new document with an auto-generated ID
   const newDocRef = doc(colRef);
   
@@ -50,20 +53,27 @@ export function addDocumentNonBlocking<T>(colRef: CollectionReference, data: Omi
     id: newDocRef.id,
   } as T & { id: string };
 
-  // 3. Initiate the write operation non-blockingly
-  setDoc(newDocRef, data) // We save the original data, not the data with the ID in it
+  // 3. Prepare data for Firestore by ensuring tripDate is a Timestamp
+  const firestoreData = {
+    ...data,
+    tripDate: data.tripDate instanceof Date ? Timestamp.fromDate(data.tripDate) : data.tripDate,
+  };
+
+
+  // 4. Initiate the write operation non-blockingly
+  setDoc(newDocRef, firestoreData)
     .catch(error => {
       errorEmitter.emit(
         'permission-error',
         new FirestorePermissionError({
           path: newDocRef.path,
           operation: 'create',
-          requestResourceData: data,
+          requestResourceData: firestoreData,
         })
       )
     });
 
-  // 4. Return the new document object immediately for UI updates
+  // 5. Return the new document object immediately for UI updates
   return newDoc;
 }
 

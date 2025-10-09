@@ -55,7 +55,7 @@ export function DieselTripForm({ onTripAdded, isSubmitting, setIsSubmitting }: D
     defaultValues: {
       routeName: "",
       tripDate: new Date(),
-      distanceDriven: "" as any,
+      distanceDriven: "",
     },
   });
 
@@ -78,7 +78,7 @@ export function DieselTripForm({ onTripAdded, isSubmitting, setIsSubmitting }: D
     }
 
     // Prepare trip data
-    const tripData: Omit<TripWithEmissions, 'id' | 'tripDate'> & { tripDate: Date | Timestamp } = {
+    const tripData: Omit<TripWithEmissions, 'id'> = {
       ...values,
       distanceDriven: distanceNum,
       vehicleType: 'Diesel',
@@ -89,14 +89,12 @@ export function DieselTripForm({ onTripAdded, isSubmitting, setIsSubmitting }: D
         EV_ENERGY_CONSUMPTION
       ),
       userId: user.uid,
+      tripDate: values.tripDate, // Keep as JS Date for now
     };
     
-    // Convert JS Date to Firestore Timestamp for serialization
-    tripData.tripDate = Timestamp.fromDate(values.tripDate);
-
     // 1. Save trip to Firestore non-blockingly and get the full trip object with ID
     const tripsColRef = collection(firestore, `users/${user.uid}/trips`);
-    addDocumentNonBlocking<Omit<TripWithEmissions, 'id'>>(tripsColRef, tripData as Omit<TripWithEmissions, 'id'>);
+    addDocumentNonBlocking<Omit<TripWithEmissions, 'id'>>(tripsColRef, tripData);
 
 
     // 2. Show immediate feedback
@@ -104,7 +102,7 @@ export function DieselTripForm({ onTripAdded, isSubmitting, setIsSubmitting }: D
       title: "Diesel Trip Added",
       description: "Your trip is saved. Analyzing for suggestions...",
     });
-    form.reset({ routeName: '', tripDate: new Date(), distanceDriven: "" as any });
+    form.reset({ routeName: '', tripDate: new Date(), distanceDriven: "" });
 
     // 3. Fetch AI suggestions in the background
     try {
@@ -145,7 +143,7 @@ export function DieselTripForm({ onTripAdded, isSubmitting, setIsSubmitting }: D
                    <div className="relative">
                     <Droplets className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground" />
                     <FormControl>
-                      <Input type="number" className="pl-8" placeholder="e.g., 150" {...field} onChange={e => field.onChange(e.target.value === '' ? '' : e.target.valueAsNumber)} />
+                      <Input type="number" className="pl-8" placeholder="e.g., 150" {...field} value={field.value ?? ''} onChange={e => field.onChange(e.target.value === '' ? '' : e.target.value)} />
                     </FormControl>
                   </div>
                   <FormMessage />

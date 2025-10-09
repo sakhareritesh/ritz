@@ -9,20 +9,20 @@ export type VehicleType = z.infer<typeof vehicleTypeEnum>;
 
 const evModelIds = evModels.map(model => model.id) as [string, ...string[]];
 
-const tripDateSchema = z.union([z.instanceof(Date), z.instanceof(Timestamp)])
-  .transform(val => val instanceof Timestamp ? val.toDate() : val);
+// Base schema for dates, accepting JS Date or Firestore Timestamp
+const tripDateSchema = z.union([z.instanceof(Date), z.instanceof(Timestamp)]);
 
 export const evFormSchema = z.object({
-  distanceDriven: z.coerce.number().positive({ message: "Distance must be a positive number." }),
+  distanceDriven: z.union([z.string(), z.number()]).pipe(z.coerce.number().positive({ message: "Distance must be a positive number." })),
   routeName: z.string().min(3, { message: "Route name must be at least 3 characters." }),
   tripDate: z.date({ required_error: "A date for the trip is required." }),
   evModel: z.enum(evModelIds),
   energyConsumption: z.coerce.number().positive(),
-  batteryUsed: z.coerce.number().positive().optional().nullable(),
+  batteryUsed: z.union([z.string(), z.number()]).pipe(z.coerce.number().positive()),
 });
 
 export const dieselFormSchema = z.object({
-  distanceDriven: z.coerce.number().positive({ message: "Distance must be a positive number." }),
+  distanceDriven: z.union([z.string(), z.number()]).pipe(z.coerce.number().positive({ message: "Distance must be a positive number." })),
   routeName: z.string().min(3, { message: "Route name must be at least 3 characters." }),
   tripDate: z.date({ required_error: "A date for the trip is required." }),
 });
@@ -34,10 +34,12 @@ export const tripSchemaFirestore = z.intersection(
             distanceDriven: z.coerce.number().positive(),
             batteryUsed: z.coerce.number().positive(),
         }),
-        dieselFormSchema
+        dieselFormSchema.extend({
+            distanceDriven: z.coerce.number().positive(),
+        })
     ]),
     z.object({
-        id: z.string().optional(), // ID is added by Firestore
+        id: z.string().optional(), // ID is added later
         userId: z.string(),
         vehicleType: vehicleTypeEnum,
         tripDate: tripDateSchema, // To handle Firestore Timestamps
@@ -47,6 +49,7 @@ export const tripSchemaFirestore = z.intersection(
 // This is the shape of the data used in the application components
 export type Trip = z.infer<typeof tripSchemaFirestore> & {
     id: string; // ID is guaranteed in the app
+    tripDate: Date | Timestamp;
 };
 
 export type TripWithEmissions = Trip & {
