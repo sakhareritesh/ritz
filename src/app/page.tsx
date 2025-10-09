@@ -8,7 +8,6 @@ import type { TripWithEmissions, AISuggestions } from "@/lib/types";
 import { Header } from "@/components/dashboard/header";
 import { Hero } from "@/components/dashboard/hero";
 import { TripForm } from "@/components/dashboard/trip-form";
-import { BulkUploadCard } from "@/components/dashboard/bulk-upload-card";
 import { TripAnalysisCard } from "@/components/dashboard/trip-analysis-card";
 import { AiSuggestions } from "@/components/dashboard/ai-suggestions";
 import { SavingsOverview } from "@/components/dashboard/savings-overview";
@@ -59,7 +58,6 @@ function EVTrackerPage() {
               isSubmitting={isSubmitting}
               setIsSubmitting={setIsSubmitting}
             />
-            <BulkUploadCard />
           </div>
           <div className="flex flex-col gap-8 lg:col-span-2">
             <TripAnalysisCard trip={latestTrip} isLoading={isSubmitting || areTripsLoading} />

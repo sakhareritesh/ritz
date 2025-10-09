@@ -1,7 +1,7 @@
 
 "use client";
 
-import { Leaf, Truck, LogOut } from "lucide-react";
+import { Leaf, Truck, LogOut, FileUp } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import Link from "next/link";
 import { usePathname } from 'next/navigation';
@@ -47,6 +47,12 @@ export function Header() {
               <Link href="/diesel">
                   <Truck className="mr-2 h-4 w-4"/>
                   Diesel
+              </Link>
+          </Button>
+           <Button asChild variant={pathname === '/analyzer' ? 'secondary' : 'ghost'} size="sm">
+              <Link href="/analyzer">
+                  <FileUp className="mr-2 h-4 w-4"/>
+                  Analyzer
               </Link>
           </Button>
         </nav>
