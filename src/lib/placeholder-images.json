@@ -5,6 +5,12 @@
       "description": "A winding road through a lush green forest, symbolizing a sustainable journey.",
       "imageUrl": "https://picsum.photos/seed/ecotrack1/1200/400",
       "imageHint": "green road"
+    },
+    {
+      "id": "ev-scooter-hero",
+      "description": "A modern white EV delivery scooter with a storage box.",
+      "imageUrl": "https://storage.googleapis.com/aifire.appspot.com/user-uploads/q-and-a-1-49666/1723528434771-welyft-scooter.png",
+      "imageHint": "delivery scooter"
     }
   ]
 }

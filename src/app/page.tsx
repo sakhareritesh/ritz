@@ -49,6 +49,7 @@ function EVTrackerPage() {
         <Hero
           title="Your Path to Greener Deliveries"
           description="Track your electric scooter trips, analyze emissions, and get AI-powered insights to drive your business towards a sustainable future."
+          imageId="ev-scooter-hero"
         />
         <div className="grid gap-8 md:grid-cols-2 lg:grid-cols-3">
           <div className="lg:col-span-1 flex flex-col gap-8">
