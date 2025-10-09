@@ -7,7 +7,7 @@ import Link from "next/link";
 import { usePathname } from 'next/navigation';
 import { cn } from "@/lib/utils";
 import { useAuth, useUser } from "@/firebase";
-import { WelyftLogoIcon, WelyftLogoText } from "@/components/welyft-logo";
+import { WelyftLogoIcon } from "@/components/welyft-logo";
 import {
   DropdownMenu,
   DropdownMenuContent,
@@ -32,7 +32,7 @@ export function Header() {
     <header className="sticky top-0 z-30 flex h-16 items-center gap-4 border-b bg-background/80 px-4 backdrop-blur-sm md:px-6 justify-between">
       <Link href="/" className="flex items-center gap-2">
         {/* Your logo component will be rendered here */}
-        <WelyftLogoIcon className="h-10 w-10" />
+        <WelyftLogoIcon className="h-12 w-12" />
       </Link>
       <div className="flex items-center gap-4">
         <nav className="hidden md:flex items-center gap-2">

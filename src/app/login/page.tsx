@@ -23,7 +23,7 @@ import { Label } from "@/components/ui/label";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
 import { Loader2, LogIn, UserPlus } from "lucide-react";
-import { WelyftLogoIcon, WelyftLogoText } from "@/components/welyft-logo";
+import { WelyftLogoIcon } from "@/components/welyft-logo";
 
 
 // The AuthForm component is now defined outside of LoginPage
@@ -180,7 +180,7 @@ export default function LoginPage() {
     <div className="flex min-h-screen flex-col items-center justify-center bg-background p-4">
       <div className="mb-8 flex items-center gap-3 text-2xl font-semibold text-foreground">
         {/* Your logo component will be rendered here */}
-        <WelyftLogoIcon className="h-14 w-14" />
+        <WelyftLogoIcon className="h-20 w-20" />
       </div>
       <Tabs defaultValue="signIn" className="w-full max-w-sm" onValueChange={handleTabChange} value={activeTab}>
         <TabsList className="grid w-full grid-cols-2">
