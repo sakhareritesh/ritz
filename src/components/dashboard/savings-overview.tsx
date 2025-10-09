@@ -102,64 +102,68 @@ export function SavingsOverview({ trips }: SavingsOverviewProps) {
   return (
     <div className="space-y-4">
        <h3 className="font-headline text-2xl font-semibold tracking-tight">Overall Performance</h3>
-        <div className="grid gap-4 md:grid-cols-2 lg:grid-cols-3">
-          <StatCard 
-            label="Total CO₂ Savings"
-            value={formatNumber(totalSavings)}
-            unit="kg CO₂"
-            icon={<Leaf className="h-4 w-4 text-muted-foreground" />}
-          />
-          <StatCard 
-            label="Total Distance"
-            value={formatNumber(totals.totalDistance, 0)}
-            unit="kilometers driven"
-            icon={<Truck className="h-4 w-4 text-muted-foreground" />}
-          />
-           <StatCard 
-            label="Efficiency Gain"
-            value={totals.totalDieselEquivalentEmissions > 0 ? formatNumber((totalSavings / totals.totalDieselEquivalentEmissions) * 100) : "0.00"}
-            unit="% reduction vs diesel"
-            icon={<TrendingUpIcon className="h-4 w-4 text-muted-foreground" />}
-          />
+        <div className="grid grid-cols-1 gap-4 lg:grid-cols-5 lg:gap-8">
+            <div className="lg:col-span-2 space-y-4">
+              <StatCard 
+                label="Total CO₂ Savings"
+                value={formatNumber(totalSavings)}
+                unit="kg CO₂"
+                icon={<Leaf className="h-4 w-4 text-muted-foreground" />}
+              />
+              <StatCard 
+                label="Total Distance"
+                value={formatNumber(totals.totalDistance, 0)}
+                unit="kilometers driven"
+                icon={<Truck className="h-4 w-4 text-muted-foreground" />}
+              />
+              <StatCard 
+                label="Efficiency Gain"
+                value={totals.totalDieselEquivalentEmissions > 0 ? formatNumber((totalSavings / totals.totalDieselEquivalentEmissions) * 100) : "0.00"}
+                unit="% reduction vs diesel"
+                icon={<TrendingUpIcon className="h-4 w-4 text-muted-foreground" />}
+              />
+            </div>
+            <div className="lg:col-span-3">
+              <Card className="h-full flex flex-col">
+                <CardHeader>
+                  <CardTitle className="font-headline">Daily CO₂ Savings (Last 30 Days)</CardTitle>
+                  <CardDescription>This chart shows the total CO₂ saved each day based on your logged trips.</CardDescription>
+                </CardHeader>
+                <CardContent className="flex-1">
+                  <ChartContainer config={chartConfig} className="min-h-[200px] w-full h-full">
+                    <ResponsiveContainer width="100%" height={250}>
+                      <BarChart accessibilityLayer data={dailyData} margin={{ top: 20, right: 10, left: -20, bottom: 0 }}>
+                        <CartesianGrid vertical={false} />
+                        <XAxis
+                          dataKey="date"
+                          tickLine={false}
+                          tickMargin={10}
+                          axisLine={false}
+                          tickFormatter={(value) => format(new Date(value), "MMM d")}
+                        />
+                        <YAxis
+                          stroke="#888888"
+                          fontSize={12}
+                          tickLine={false}
+                          axisLine={false}
+                          tickFormatter={(value) => `${value} kg`}
+                        />
+                        <ChartTooltip
+                          cursor={false}
+                          content={<ChartTooltipContent 
+                            labelFormatter={(label, payload) => format(new Date(label), "PPP")}
+                            formatter={(value) => [`${formatNumber(value as number)} kg`, 'Savings']}
+                            indicator="dot"
+                          />}
+                        />
+                        <Bar dataKey="savings" fill="var(--color-savings)" radius={4} />
+                      </BarChart>
+                    </ResponsiveContainer>
+                  </ChartContainer>
+                </CardContent>
+              </Card>
+            </div>
         </div>
-        <Card>
-          <CardHeader>
-            <CardTitle className="font-headline">Daily CO₂ Savings (Last 30 Days)</CardTitle>
-            <CardDescription>This chart shows the total CO₂ saved each day based on your logged trips.</CardDescription>
-          </CardHeader>
-          <CardContent>
-             <ChartContainer config={chartConfig} className="min-h-[200px] w-full">
-              <ResponsiveContainer width="100%" height={250}>
-                <BarChart accessibilityLayer data={dailyData} margin={{ top: 20 }}>
-                   <CartesianGrid vertical={false} />
-                   <XAxis
-                    dataKey="date"
-                    tickLine={false}
-                    tickMargin={10}
-                    axisLine={false}
-                    tickFormatter={(value) => format(new Date(value), "MMM d")}
-                  />
-                  <YAxis
-                    stroke="#888888"
-                    fontSize={12}
-                    tickLine={false}
-                    axisLine={false}
-                    tickFormatter={(value) => `${value} kg`}
-                  />
-                  <ChartTooltip
-                    cursor={false}
-                    content={<ChartTooltipContent 
-                      labelFormatter={(label, payload) => format(new Date(label), "PPP")}
-                      formatter={(value) => [`${formatNumber(value as number)} kg`, 'Savings']}
-                      indicator="dot"
-                    />}
-                  />
-                  <Bar dataKey="savings" fill="var(--color-savings)" radius={4} />
-                </BarChart>
-              </ResponsiveContainer>
-             </ChartContainer>
-          </CardContent>
-        </Card>
     </div>
   );
 }
