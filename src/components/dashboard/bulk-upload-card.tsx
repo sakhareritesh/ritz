@@ -3,7 +3,7 @@
 
 import { useState } from "react";
 import * as XLSX from "xlsx";
-import { collection, writeBatch } from "firebase/firestore";
+import { collection, writeBatch, doc } from "firebase/firestore";
 import { useFirestore, useUser } from "@/firebase";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
@@ -139,7 +139,7 @@ export function BulkUploadCard() {
                  continue;
             }
 
-            const newDocRef = collection(firestore, `users/${user.uid}/trips`).doc();
+            const newDocRef = doc(collection(firestore, `users/${user.uid}/trips`));
             batch.set(newDocRef, tripData);
             successCount++;
 
