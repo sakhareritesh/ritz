@@ -37,7 +37,7 @@ export function AiSuggestions({ suggestions, isLoading }: AiSuggestionsProps) {
       <Card className="flex flex-col items-center justify-center text-center p-8 border-dashed bg-secondary/30">
          <Lightbulb className="w-12 h-12 text-muted-foreground mb-4" />
         <CardHeader className="p-0">
-          <CardTitle className="font-headline text-2xl">AI Suggestions</CardTitle>
+          <CardTitle className="font-headline text-2xl">Suggestions</CardTitle>
         </CardHeader>
         <CardContent className="p-0 mt-2">
           <p className="text-muted-foreground">

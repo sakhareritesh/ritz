@@ -183,7 +183,7 @@ export function TripForm({ onTripAdded, isSubmitting, setIsSubmitting }: TripFor
   return (
     <Card className="w-full shadow-lg">
       <CardHeader>
-        <CardTitle className="font-headline text-2xl">Log a New EV Scooter Trip</CardTitle>
+        <CardTitle className="font-headline text-2xl">Log a New EV Trip</CardTitle>
         <CardDescription>
           Enter the details of a delivery trip to analyze its carbon footprint.
         </CardDescription>
@@ -196,11 +196,11 @@ export function TripForm({ onTripAdded, isSubmitting, setIsSubmitting }: TripFor
               name="evModel"
               render={({ field }) => (
                 <FormItem>
-                  <FormLabel>EV Scooter Model</FormLabel>
+                  <FormLabel>EV Vehicle Model</FormLabel>
                   <Select onValueChange={field.onChange} defaultValue={field.value}>
                     <FormControl>
                       <SelectTrigger>
-                        <SelectValue placeholder="Select an EV scooter model" />
+                        <SelectValue placeholder="Select an EV vehicle model" />
                       </SelectTrigger>
                     </FormControl>
                     <SelectContent>
