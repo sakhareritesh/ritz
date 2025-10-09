@@ -48,12 +48,6 @@ export function Header() {
                   Diesel
               </Link>
           </Button>
-           <Button asChild variant={pathname === '/analyzer' ? 'secondary' : 'ghost'} size="sm">
-              <Link href="/analyzer">
-                  <FileUp className="mr-2 h-4 w-4"/>
-                  Analyzer
-              </Link>
-          </Button>
         </nav>
         {user && (
            <div className="flex items-center gap-2">
