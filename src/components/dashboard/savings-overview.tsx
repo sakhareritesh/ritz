@@ -19,7 +19,7 @@ import { Bar, BarChart, CartesianGrid, XAxis, YAxis, ResponsiveContainer } from 
 import type { TripWithEmissions } from "@/lib/types";
 import { formatNumber } from "@/lib/utils";
 import { Leaf, Truck, TrendingUpIcon } from "lucide-react";
-import { format } from "date-fns";
+import { format, subDays, startOfDay } from "date-fns";
 import { Timestamp } from "firebase/firestore";
 
 type SavingsOverviewProps = {
@@ -50,18 +50,26 @@ export function SavingsOverview({ trips }: SavingsOverviewProps) {
   const { dailyData, totals } = useMemo(() => {
     const dailyMap: { [key: string]: { savings: number } } = {};
     const runningTotals = { totalDistance: 0, totalEVEmissions: 0, totalDieselEquivalentEmissions: 0 };
+    
+    const today = startOfDay(new Date());
+    for (let i = 0; i < 30; i++) {
+      const day = format(subDays(today, i), 'yyyy-MM-dd');
+      dailyMap[day] = { savings: 0 };
+    }
 
     trips.forEach((trip) => {
       // Safely get date
       const tripDateObj = trip.tripDate instanceof Timestamp ? trip.tripDate.toDate() : trip.tripDate;
       const day = format(tripDateObj, "yyyy-MM-dd");
       
-      if (!dailyMap[day]) {
-        dailyMap[day] = { savings: 0 };
+      const tripSavings = trip.comparisonEmissions - trip.emissions;
+      
+      if(dailyMap[day]) {
+         dailyMap[day].savings += tripSavings;
+      } else {
+         dailyMap[day] = { savings: tripSavings };
       }
 
-      const tripSavings = trip.comparisonEmissions - trip.emissions;
-      dailyMap[day].savings += tripSavings;
 
       // Update running totals
       runningTotals.totalDistance += trip.distanceDriven;
@@ -116,7 +124,7 @@ export function SavingsOverview({ trips }: SavingsOverviewProps) {
         </div>
         <Card>
           <CardHeader>
-            <CardTitle className="font-headline">Daily CO₂ Savings</CardTitle>
+            <CardTitle className="font-headline">Daily CO₂ Savings (Last 30 Days)</CardTitle>
             <CardDescription>This chart shows the total CO₂ saved each day based on your logged trips.</CardDescription>
           </CardHeader>
           <CardContent>
