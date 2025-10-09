@@ -8,27 +8,27 @@ body {
 
 @layer base {
   :root {
-    --background: 180 100% 93.9%;
+    --background: 0 0% 100%;
     --foreground: 224 71.4% 4.1%;
-    --card: 180 50% 98%;
+    --card: 0 0% 100%;
     --card-foreground: 224 71.4% 4.1%;
-    --popover: 180 50% 98%;
+    --popover: 0 0% 100%;
     --popover-foreground: 224 71.4% 4.1%;
-    --primary: 180 100% 25.1%;
-    --primary-foreground: 180 100% 98%;
-    --secondary: 180 30% 90%;
+    --primary: 48 96% 51%; /* Vibrant Yellow */
+    --primary-foreground: 224 71.4% 4.1%;
+    --secondary: 215 28% 96%;
     --secondary-foreground: 224 71.4% 4.1%;
-    --muted: 180 30% 90%;
+    --muted: 215 28% 96%;
     --muted-foreground: 224 10% 45%;
-    --accent: 120 60.8% 50.2%;
-    --accent-foreground: 120 100% 10%;
+    --accent: 48 96% 51%; /* Vibrant Yellow */
+    --accent-foreground: 224 71.4% 4.1%;
     --destructive: 0 84.2% 60.2%;
     --destructive-foreground: 0 0% 98%;
-    --border: 180 20% 88%;
-    --input: 180 20% 88%;
-    --ring: 180 100% 35.1%;
-    --chart-1: 180 80% 40%;
-    --chart-2: 120 50% 45%;
+    --border: 215 20% 90%;
+    --input: 215 20% 90%;
+    --ring: 48 96% 51%; /* Vibrant Yellow */
+    --chart-1: 48 96% 51%; /* Vibrant Yellow */
+    --chart-2: 180 50% 45%;
     --chart-3: 40 80% 55%;
     --chart-4: 0 70% 50%;
     --chart-5: 210 80% 55%;
@@ -36,26 +36,26 @@ body {
   }
   .dark {
     --background: 220 40% 5%;
-    --foreground: 180 10% 95%;
+    --foreground: 210 20% 95%;
     --card: 220 40% 10%;
-    --card-foreground: 180 10% 95%;
+    --card-foreground: 210 20% 95%;
     --popover: 220 40% 10%;
-    --popover-foreground: 180 10% 95%;
-    --primary: 180 100% 25.1%;
-    --primary-foreground: 180 100% 98%;
-    --secondary: 220 20% 15%;
-    --secondary-foreground: 180 10% 95%;
-    --muted: 220 20% 15%;
-    --muted-foreground: 180 5% 60%;
-    --accent: 120 60.8% 50.2%;
-    --accent-foreground: 120 100% 10%;
+    --popover-foreground: 210 20% 95%;
+    --primary: 48 96% 51%; /* Vibrant Yellow */
+    --primary-foreground: 224 71.4% 4.1%;
+    --secondary: 215 20% 15%;
+    --secondary-foreground: 210 20% 95%;
+    --muted: 215 20% 15%;
+    --muted-foreground: 210 10% 60%;
+    --accent: 48 96% 51%; /* Vibrant Yellow */
+    --accent-foreground: 224 71.4% 4.1%;
     --destructive: 0 62.8% 30.6%;
     --destructive-foreground: 0 0% 98%;
-    --border: 220 20% 20%;
-    --input: 220 20% 20%;
-    --ring: 180 100% 35.1%;
-    --chart-1: 180 80% 50%;
-    --chart-2: 120 60% 55%;
+    --border: 215 20% 20%;
+    --input: 215 20% 20%;
+    --ring: 48 96% 51%; /* Vibrant Yellow */
+    --chart-1: 48 96% 51%; /* Vibrant Yellow */
+    --chart-2: 180 60% 55%;
     --chart-3: 40 80% 65%;
     --chart-4: 0 70% 60%;
     --chart-5: 210 80% 65%;

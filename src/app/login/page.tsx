@@ -22,7 +22,9 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
-import { Loader2, Leaf, LogIn, UserPlus } from "lucide-react";
+import { Loader2, LogIn, UserPlus } from "lucide-react";
+import { WelyftLogoIcon, WelyftLogoText } from "@/components/welyft-logo";
+
 
 // The AuthForm component is now defined outside of LoginPage
 // This prevents it from being re-created on every render of the parent
@@ -176,9 +178,9 @@ export default function LoginPage() {
 
   return (
     <div className="flex min-h-screen flex-col items-center justify-center bg-background p-4">
-      <div className="mb-8 flex items-center gap-2 text-2xl font-semibold text-foreground">
-        <Leaf className="h-8 w-8 text-primary" />
-        <h1 className="font-headline tracking-tight">EcoTrack Analyzer</h1>
+      <div className="mb-8 flex items-center gap-3 text-2xl font-semibold text-foreground">
+        <WelyftLogoIcon className="h-10 w-10" />
+        <WelyftLogoText className="text-3xl" />
       </div>
       <Tabs defaultValue="signIn" className="w-full max-w-sm" onValueChange={handleTabChange} value={activeTab}>
         <TabsList className="grid w-full grid-cols-2">

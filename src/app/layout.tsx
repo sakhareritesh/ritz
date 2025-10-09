@@ -5,7 +5,7 @@ import { FirebaseClientProvider } from '@/firebase';
 import './globals.css';
 
 export const metadata: Metadata = {
-  title: 'EcoTrack Analyzer',
+  title: 'welyft',
   description: 'An EV Delivery Tracker + Sustainability Analyzer',
 };
 
