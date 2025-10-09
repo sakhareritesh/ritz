@@ -66,10 +66,10 @@ export function TripForm({ onTripAdded, isSubmitting, setIsSubmitting }: TripFor
     defaultValues: {
       routeName: "",
       tripDate: new Date(),
-      distanceDriven: "" as unknown as number, // Initialize as empty string
+      distanceDriven: undefined,
       evModel: evModels[0].id,
       energyConsumption: evModels[0].energyConsumption,
-      batteryUsed: "" as unknown as number, // Initialize as empty string
+      batteryUsed: undefined,
     },
   });
   
@@ -93,7 +93,7 @@ export function TripForm({ onTripAdded, isSubmitting, setIsSubmitting }: TripFor
       const estimatedBatteryUsed = (distanceNum * consumptionNum) / 100;
       form.setValue('batteryUsed', parseFloat(estimatedBatteryUsed.toFixed(2)));
     } else {
-        form.setValue('batteryUsed', "" as unknown as number);
+        form.setValue('batteryUsed', undefined);
     }
   }, [distanceDriven, energyConsumption, form]);
 
@@ -117,8 +117,9 @@ export function TripForm({ onTripAdded, isSubmitting, setIsSubmitting }: TripFor
     }
 
     // Prepare trip data
-    const newTrip: Omit<TripWithEmissions, 'id'> = {
+    const tripData: Omit<TripWithEmissions, 'id'> = {
       ...values,
+      batteryUsed: values.batteryUsed as number,
       distanceDriven: distanceNum,
       vehicleType: 'EV',
       emissions: calculateEmissions(distanceNum, 'EV', values.energyConsumption),
@@ -126,9 +127,9 @@ export function TripForm({ onTripAdded, isSubmitting, setIsSubmitting }: TripFor
       userId: user.uid,
     };
     
-    // 1. Save trip to Firestore non-blockingly
+    // 1. Save trip to Firestore non-blockingly and get the full trip object with ID
     const tripsColRef = collection(firestore, `users/${user.uid}/trips`);
-    addDocumentNonBlocking(tripsColRef, newTrip);
+    const newTripWithId = addDocumentNonBlocking<TripWithEmissions>(tripsColRef, tripData);
 
     // 2. Show immediate feedback
     toast({
@@ -138,10 +139,10 @@ export function TripForm({ onTripAdded, isSubmitting, setIsSubmitting }: TripFor
     form.reset({
       routeName: "",
       tripDate: new Date(),
-      distanceDriven: "" as unknown as number,
+      distanceDriven: undefined,
       evModel: evModels[0].id,
       energyConsumption: evModels[0].energyConsumption,
-      batteryUsed: "" as unknown as number,
+      batteryUsed: undefined,
     });
     
     // 3. Fetch AI suggestions in the background
@@ -154,10 +155,10 @@ export function TripForm({ onTripAdded, isSubmitting, setIsSubmitting }: TripFor
         batteryUsed: values.batteryUsed,
       };
       const aiSuggestions = await getAISuggestions(aiInput);
-      onTripAdded(newTrip as TripWithEmissions, aiSuggestions);
+      onTripAdded(newTripWithId, aiSuggestions);
     } catch (error) {
       console.error("AI suggestion error:", error);
-      onTripAdded(newTrip as TripWithEmissions, { suggestions: ["Could not fetch AI suggestions at this time."] });
+      onTripAdded(newTripWithId, { suggestions: ["Could not fetch AI suggestions at this time."] });
     } finally {
       setIsSubmitting(false);
     }
@@ -205,7 +206,7 @@ export function TripForm({ onTripAdded, isSubmitting, setIsSubmitting }: TripFor
                 <FormItem>
                   <FormLabel>Distance Driven (km)</FormLabel>
                   <FormControl>
-                    <Input type="number" placeholder="e.g., 50" {...field} onChange={e => field.onChange(e.target.value === '' ? '' : e.target.valueAsNumber)} value={field.value === 0 ? '' : field.value} />
+                    <Input type="number" placeholder="e.g., 50" {...field} onChange={e => field.onChange(e.target.value === '' ? undefined : e.target.valueAsNumber)} />
                   </FormControl>
                   <FormMessage />
                 </FormItem>
@@ -218,7 +219,7 @@ export function TripForm({ onTripAdded, isSubmitting, setIsSubmitting }: TripFor
                 <FormItem>
                   <FormLabel>Energy Consumption (kWh/100km)</FormLabel>
                   <FormControl>
-                    <Input type="number" step="0.1" {...field} onChange={e => field.onChange(e.target.value === '' ? '' : e.target.valueAsNumber)} value={field.value === 0 ? '' : field.value} />
+                    <Input type="number" step="0.1" {...field} onChange={e => field.onChange(e.target.value === '' ? undefined : e.target.valueAsNumber)} />
                   </FormControl>
                    <FormDescription>
                       Default for model, can be edited for this trip.
@@ -236,7 +237,7 @@ export function TripForm({ onTripAdded, isSubmitting, setIsSubmitting }: TripFor
                    <div className="relative">
                     <Zap className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground" />
                     <FormControl>
-                      <Input type="number" className="pl-8" placeholder="e.g., 1.5" {...field} onChange={e => field.onChange(e.target.value === '' ? '' : e.target.valueAsNumber)} value={field.value === 0 ? '' : field.value} />
+                      <Input type="number" className="pl-8" placeholder="e.g., 1.5" {...field} onChange={e => field.onChange(e.target.value === '' ? undefined : e.target.valueAsNumber)} />
                     </FormControl>
                   </div>
                    <FormDescription>
