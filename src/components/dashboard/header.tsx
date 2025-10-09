@@ -32,8 +32,7 @@ export function Header() {
     <header className="sticky top-0 z-30 flex h-16 items-center gap-4 border-b bg-background/80 px-4 backdrop-blur-sm md:px-6 justify-between">
       <Link href="/" className="flex items-center gap-2">
         {/* Your logo component will be rendered here */}
-        <WelyftLogoIcon />
-        <WelyftLogoText />
+        <WelyftLogoIcon className="h-10 w-10" />
       </Link>
       <div className="flex items-center gap-4">
         <nav className="hidden md:flex items-center gap-2">
