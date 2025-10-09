@@ -1,8 +1,9 @@
 
 import { Button } from "@/components/ui/button";
 import { ReportDialog } from "@/components/dashboard/report-dialog";
+import { GraphReportDialog } from "@/components/dashboard/graph-report-dialog";
 import type { TripWithEmissions } from "@/lib/types";
-import { FileText } from "lucide-react";
+import { FileText, BarChart2 } from "lucide-react";
 
 type AppFooterProps = {
   trips: TripWithEmissions[];
@@ -15,12 +16,20 @@ export function AppFooter({ trips }: AppFooterProps) {
         &copy; 2025 welyft analyzer
       </p>
       {trips.length > 0 && (
-        <ReportDialog trips={trips}>
-          <Button variant="outline" size="sm">
-            <FileText className="mr-2 h-4 w-4" />
-            Generate Report
-          </Button>
-        </ReportDialog>
+        <div className="flex items-center gap-2">
+            <GraphReportDialog trips={trips}>
+                <Button variant="outline" size="sm">
+                    <BarChart2 className="mr-2 h-4 w-4" />
+                    Download Graph
+                </Button>
+            </GraphReportDialog>
+            <ReportDialog trips={trips}>
+              <Button variant="outline" size="sm">
+                <FileText className="mr-2 h-4 w-4" />
+                Generate Report
+              </Button>
+            </ReportDialog>
+        </div>
       )}
     </footer>
   );
