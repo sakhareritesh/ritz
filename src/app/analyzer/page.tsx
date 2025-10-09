@@ -6,7 +6,6 @@ import { collection, query, orderBy } from "firebase/firestore";
 import { useFirestore, useUser, useCollection, useMemoFirebase } from "@/firebase";
 import type { TripWithEmissions } from "@/lib/types";
 import { Header } from "@/components/dashboard/header";
-import { Hero } from "@/components/dashboard/hero";
 import { SavingsOverview } from "@/components/dashboard/savings-overview";
 import { AppFooter } from "@/components/footer";
 import { AuthGuard } from "@/components/auth-guard";
@@ -51,11 +50,6 @@ function AnalyzerPage() {
     <div className="flex min-h-screen w-full flex-col">
       <Header />
       <main className="flex flex-1 flex-col gap-4 p-4 md:gap-8 md:p-8">
-        <Hero
-          title="Data Analyzer"
-          description="Upload your existing trip data from a spreadsheet to analyze historical performance and uncover savings opportunities."
-          imageId="hero-background"
-        />
         <div className="grid gap-8">
             <BulkUploadCard onFileLoaded={handleFileLoaded} />
             <SavingsOverview trips={allTrips} />
