@@ -9,7 +9,7 @@ import { Input } from '@/components/ui/input';
 import { useToast } from '@/hooks/use-toast';
 import type { TripWithEmissions, VehicleType } from '@/lib/types';
 import { calculateEmissions, formatNumber } from '@/lib/utils';
-import { FileUp, Loader2, CheckCircle, AlertTriangle } from 'lucide-react';
+import { FileUp, Loader2, CheckCircle, AlertTriangle, Download } from 'lucide-react';
 import { EV_ENERGY_CONSUMPTION } from '@/lib/constants';
 
 type BulkUploadCardProps = {
@@ -24,6 +24,29 @@ export function BulkUploadCard({ onFileLoaded }: BulkUploadCardProps) {
   const [fileName, setFileName] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
   const { toast } = useToast();
+
+  const handleDownloadSample = () => {
+    const sampleData = [
+      ['Date', 'Route', 'Vehicle', 'Distance'],
+      ['2024-05-20', 'Downtown Core', 'EV', 55],
+      ['2024-05-21', 'Jurong Industrial', 'Diesel', 120],
+      ['2024-05-22', 'East Coast Loop', 'EV', 72.5],
+    ];
+
+    const worksheet = XLSX.utils.aoa_to_sheet(sampleData);
+    
+    // Set column widths for better readability
+    worksheet['!cols'] = [
+      { wch: 15 }, // Date
+      { wch: 20 }, // Route
+      { wch: 10 }, // Vehicle
+      { wch: 10 }, // Distance
+    ];
+
+    const workbook = XLSX.utils.book_new();
+    XLSX.utils.book_append_sheet(workbook, worksheet, 'TripData');
+    XLSX.writeFile(workbook, 'EcoTrack_Sample_Sheet.xlsx');
+  };
 
   const handleFileChange = async (event: React.ChangeEvent<HTMLInputElement>) => {
     const file = event.target.files?.[0];
@@ -125,7 +148,13 @@ export function BulkUploadCard({ onFileLoaded }: BulkUploadCardProps) {
   return (
     <Card className="shadow-lg">
       <CardHeader>
-        <CardTitle className="font-headline text-2xl">Bulk Trip Upload</CardTitle>
+        <div className="flex items-center justify-between">
+          <CardTitle className="font-headline text-2xl">Bulk Trip Upload</CardTitle>
+          <Button variant="outline" size="sm" onClick={handleDownloadSample}>
+            <Download className="mr-2 h-4 w-4" />
+            Sample Sheet
+          </Button>
+        </div>
         <CardDescription>
           Upload an Excel or CSV file with your trip data. The file must contain columns for 'Date', 'Route', 'Vehicle' (EV/Diesel), and 'Distance' (km).
         </CardDescription>
