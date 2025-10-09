@@ -1,7 +1,7 @@
 
 "use client";
 
-import { Truck, LogOut, FileUp, Leaf } from "lucide-react";
+import { Truck, LogOut, FileUp, Leaf, Menu } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import Link from "next/link";
 import { usePathname } from 'next/navigation';
@@ -16,6 +16,11 @@ import {
   DropdownMenuSeparator,
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
+import {
+  Sheet,
+  SheetContent,
+  SheetTrigger,
+} from "@/components/ui/sheet";
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 
 export function Header() {
@@ -28,33 +33,40 @@ export function Header() {
     return email.substring(0, 2).toUpperCase();
   };
 
+  const navLinks = (
+    <>
+      <Button asChild variant={pathname === '/' ? 'secondary' : 'ghost'} className="justify-start">
+          <Link href="/">
+              <Leaf className="mr-2 h-4 w-4"/>
+              EV Scooter
+          </Link>
+      </Button>
+      <Button asChild variant={pathname === '/diesel' ? 'secondary' : 'ghost'} className="justify-start">
+          <Link href="/diesel">
+              <Truck className="mr-2 h-4 w-4"/>
+              Diesel
+          </Link>
+      </Button>
+      <Button asChild variant={pathname === '/analyzer' ? 'secondary' : 'ghost'} className="justify-start">
+        <Link href="/analyzer">
+          <FileUp className="mr-2 h-4 w-4" />
+          Analyzer
+        </Link>
+      </Button>
+    </>
+  );
+
   return (
     <header className="sticky top-0 z-30 flex h-20 items-center gap-4 border-b bg-background/80 px-4 backdrop-blur-sm md:px-6 justify-between">
       <Link href="/" className="flex items-center gap-2">
-        {/* Your logo component will be rendered here */}
         <WelyftLogoIcon className="h-20 w-20" />
       </Link>
+      
       <div className="flex items-center gap-4">
         <nav className="hidden md:flex items-center gap-2">
-          <Button asChild variant={pathname === '/' ? 'secondary' : 'ghost'} size="sm">
-              <Link href="/">
-                  <Leaf className="mr-2 h-4 w-4"/>
-                  EV Scooter
-              </Link>
-          </Button>
-          <Button asChild variant={pathname === '/diesel' ? 'secondary' : 'ghost'} size="sm">
-              <Link href="/diesel">
-                  <Truck className="mr-2 h-4 w-4"/>
-                  Diesel
-              </Link>
-          </Button>
-          <Button asChild variant={pathname === '/analyzer' ? 'secondary' : 'ghost'} size="sm">
-            <Link href="/analyzer">
-              <FileUp className="mr-2 h-4 w-4" />
-              Analyzer
-            </Link>
-          </Button>
+          {navLinks}
         </nav>
+        
         {user && (
            <div className="flex items-center gap-2">
             <DropdownMenu>
@@ -84,6 +96,22 @@ export function Header() {
             </DropdownMenu>
            </div>
         )}
+
+        <div className="md:hidden">
+          <Sheet>
+            <SheetTrigger asChild>
+              <Button variant="outline" size="icon">
+                <Menu className="h-6 w-6" />
+                <span className="sr-only">Open navigation menu</span>
+              </Button>
+            </SheetTrigger>
+            <SheetContent side="left">
+              <nav className="grid gap-4 text-lg font-medium mt-8">
+                {navLinks}
+              </nav>
+            </SheetContent>
+          </Sheet>
+        </div>
       </div>
     </header>
   );

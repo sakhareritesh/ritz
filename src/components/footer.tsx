@@ -1,3 +1,4 @@
+
 import { Button } from "@/components/ui/button";
 import { ReportDialog } from "@/components/dashboard/report-dialog";
 import type { TripWithEmissions } from "@/lib/types";
@@ -11,7 +12,7 @@ export function AppFooter({ trips }: AppFooterProps) {
   return (
     <footer className="flex items-center justify-between border-t bg-background px-4 py-3 md:px-6">
       <p className="text-sm text-muted-foreground">
-        &copy; {new Date().getFullYear()} EcoTrack Analyzer. All rights reserved.
+        &copy; 2025 welyft analyzer
       </p>
       {trips.length > 0 && (
         <ReportDialog trips={trips}>
