@@ -55,7 +55,7 @@ export function DieselTripForm({ onTripAdded, isSubmitting, setIsSubmitting }: D
     defaultValues: {
       routeName: "",
       tripDate: new Date(),
-      distanceDriven: undefined,
+      distanceDriven: 0,
     },
   });
 
@@ -100,7 +100,7 @@ export function DieselTripForm({ onTripAdded, isSubmitting, setIsSubmitting }: D
       title: "Diesel Trip Added",
       description: "Your trip is saved. Analyzing for suggestions...",
     });
-    form.reset({ routeName: '', tripDate: new Date(), distanceDriven: undefined });
+    form.reset({ routeName: '', tripDate: new Date(), distanceDriven: 0 });
 
     // 3. Fetch AI suggestions in the background
     try {
@@ -141,7 +141,7 @@ export function DieselTripForm({ onTripAdded, isSubmitting, setIsSubmitting }: D
                    <div className="relative">
                     <Droplets className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground" />
                     <FormControl>
-                      <Input type="number" className="pl-8" placeholder="e.g., 150" {...field} onChange={e => field.onChange(e.target.value === '' ? undefined : e.target.valueAsNumber)} />
+                      <Input type="number" className="pl-8" placeholder="e.g., 150" {...field} value={field.value ?? ""} onChange={e => field.onChange(e.target.value === '' ? '' : e.target.valueAsNumber)} />
                     </FormControl>
                   </div>
                   <FormMessage />

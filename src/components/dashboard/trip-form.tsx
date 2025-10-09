@@ -66,10 +66,10 @@ export function TripForm({ onTripAdded, isSubmitting, setIsSubmitting }: TripFor
     defaultValues: {
       routeName: "",
       tripDate: new Date(),
-      distanceDriven: undefined,
+      distanceDriven: 0,
       evModel: evModels[0].id,
       energyConsumption: evModels[0].energyConsumption,
-      batteryUsed: undefined,
+      batteryUsed: 0,
     },
   });
   
@@ -93,7 +93,7 @@ export function TripForm({ onTripAdded, isSubmitting, setIsSubmitting }: TripFor
       const estimatedBatteryUsed = (distanceNum * consumptionNum) / 100;
       form.setValue('batteryUsed', parseFloat(estimatedBatteryUsed.toFixed(2)));
     } else {
-        form.setValue('batteryUsed', undefined);
+        form.setValue('batteryUsed', 0);
     }
   }, [distanceDriven, energyConsumption, form]);
 
@@ -139,10 +139,10 @@ export function TripForm({ onTripAdded, isSubmitting, setIsSubmitting }: TripFor
     form.reset({
       routeName: "",
       tripDate: new Date(),
-      distanceDriven: undefined,
+      distanceDriven: 0,
       evModel: evModels[0].id,
       energyConsumption: evModels[0].energyConsumption,
-      batteryUsed: undefined,
+      batteryUsed: 0,
     });
     
     // 3. Fetch AI suggestions in the background
@@ -206,7 +206,7 @@ export function TripForm({ onTripAdded, isSubmitting, setIsSubmitting }: TripFor
                 <FormItem>
                   <FormLabel>Distance Driven (km)</FormLabel>
                   <FormControl>
-                    <Input type="number" placeholder="e.g., 50" {...field} onChange={e => field.onChange(e.target.value === '' ? undefined : e.target.valueAsNumber)} />
+                    <Input type="number" placeholder="e.g., 50" {...field} value={field.value ?? ""} onChange={e => field.onChange(e.target.value === '' ? '' : e.target.valueAsNumber)} />
                   </FormControl>
                   <FormMessage />
                 </FormItem>
@@ -219,7 +219,7 @@ export function TripForm({ onTripAdded, isSubmitting, setIsSubmitting }: TripFor
                 <FormItem>
                   <FormLabel>Energy Consumption (kWh/100km)</FormLabel>
                   <FormControl>
-                    <Input type="number" step="0.1" {...field} onChange={e => field.onChange(e.target.value === '' ? undefined : e.target.valueAsNumber)} />
+                    <Input type="number" step="0.1" {...field} value={field.value ?? ""} onChange={e => field.onChange(e.target.value === '' ? '' : e.target.valueAsNumber)} />
                   </FormControl>
                    <FormDescription>
                       Default for model, can be edited for this trip.
@@ -237,7 +237,7 @@ export function TripForm({ onTripAdded, isSubmitting, setIsSubmitting }: TripFor
                    <div className="relative">
                     <Zap className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground" />
                     <FormControl>
-                      <Input type="number" className="pl-8" placeholder="e.g., 1.5" {...field} onChange={e => field.onChange(e.target.value === '' ? undefined : e.target.valueAsNumber)} />
+                      <Input type="number" className="pl-8" placeholder="e.g., 1.5" {...field} value={field.value ?? ""} onChange={e => field.onChange(e.target.value === '' ? '' : e.target.valueAsNumber)} />
                     </FormControl>
                   </div>
                    <FormDescription>
