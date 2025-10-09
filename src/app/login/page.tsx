@@ -179,6 +179,7 @@ export default function LoginPage() {
   return (
     <div className="flex min-h-screen flex-col items-center justify-center bg-background p-4">
       <div className="mb-8 flex items-center gap-3 text-2xl font-semibold text-foreground">
+        {/* Your logo component will be rendered here */}
         <WelyftLogoIcon className="h-10 w-10" />
         <WelyftLogoText className="text-3xl" />
       </div>
