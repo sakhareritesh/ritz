@@ -24,6 +24,8 @@ import type { TripWithEmissions } from "@/lib/types";
 import { formatNumber } from "@/lib/utils";
 import { format } from "date-fns";
 import { Timestamp } from "firebase/firestore";
+import * as XLSX from "xlsx";
+import { FileDown } from "lucide-react";
 
 type ReportDialogProps = {
   children: React.ReactNode;
@@ -43,16 +45,50 @@ export function ReportDialog({ children, trips }: ReportDialogProps) {
 
   const totalSavings = totals.totalComparisonEmissions - totals.totalEmissions;
 
-  const handlePrint = () => {
-    window.print();
-  };
-
   const getDisplayDate = (dateValue: Date | Timestamp) => {
     if (dateValue instanceof Timestamp) {
       return dateValue.toDate();
     }
     return dateValue;
   }
+
+  const handleDownload = () => {
+    const reportData = trips.map(trip => ({
+        'Date': format(getDisplayDate(trip.tripDate), "yyyy-MM-dd"),
+        'Route': trip.routeName,
+        'Vehicle': trip.vehicleType,
+        'Distance (km)': trip.distanceDriven,
+        'Emissions (kg CO2)': trip.emissions,
+        'Savings (kg CO2)': trip.comparisonEmissions - trip.emissions,
+    }));
+
+    const summaryData = [
+        {}, // Blank row for spacing
+        { 'Date': 'TOTALS' },
+        { 'Date': 'Total Distance (km)', 'Route': formatNumber(totals.totalDistance, 0) },
+        { 'Date': 'Total Emissions (kg CO2)', 'Route': formatNumber(totals.totalEmissions) },
+        { 'Date': 'Total Savings (kg CO2)', 'Route': formatNumber(totalSavings) },
+    ];
+
+    const worksheet = XLSX.utils.json_to_sheet(reportData);
+    XLSX.utils.sheet_add_json(worksheet, summaryData, { origin: -1, skipHeader: true });
+
+    // Set column widths
+    worksheet['!cols'] = [
+        { wch: 12 }, // Date
+        { wch: 25 }, // Route
+        { wch: 10 }, // Vehicle
+        { wch: 15 }, // Distance
+        { wch: 20 }, // Emissions
+        { wch: 20 }, // Savings
+    ];
+
+    const workbook = XLSX.utils.book_new();
+    XLSX.utils.book_append_sheet(workbook, worksheet, "Sustainability Report");
+
+    XLSX.writeFile(workbook, "EcoTrack_Sustainability_Report.xlsx");
+  };
+
 
   return (
     <Dialog>
@@ -104,7 +140,10 @@ export function ReportDialog({ children, trips }: ReportDialogProps) {
           </Table>
         </div>
         <DialogFooter>
-            <Button onClick={handlePrint} variant="outline">Print Report</Button>
+            <Button onClick={handleDownload} variant="outline">
+              <FileDown className="mr-2" />
+              Download Excel
+            </Button>
         </DialogFooter>
       </DialogContent>
     </Dialog>
