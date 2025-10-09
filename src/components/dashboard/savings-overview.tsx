@@ -1,5 +1,7 @@
+
 "use client";
 
+import { useMemo } from "react";
 import {
   Card,
   CardContent,
@@ -17,23 +19,17 @@ import { Bar, BarChart, CartesianGrid, XAxis, YAxis, ResponsiveContainer } from 
 import type { TripWithEmissions } from "@/lib/types";
 import { formatNumber } from "@/lib/utils";
 import { Leaf, Truck, TrendingUpIcon } from "lucide-react";
+import { format } from "date-fns";
+import { Timestamp } from "firebase/firestore";
 
 type SavingsOverviewProps = {
   trips: TripWithEmissions[];
 };
 
 const chartConfig = {
-  emissions: {
-    label: "Emissions",
-    color: "hsl(var(--foreground))",
-  },
-  ev: {
-    label: "EV Fleet",
+  savings: {
+    label: "CO₂ Savings",
     color: "hsl(var(--chart-1))",
-  },
-  diesel: {
-    label: "Equivalent Diesel Fleet",
-    color: "hsl(var(--chart-2))",
   },
 } satisfies ChartConfig;
 
@@ -51,27 +47,45 @@ const StatCard = ({ icon, label, value, unit }: { icon: React.ReactNode, label: 
 );
 
 export function SavingsOverview({ trips }: SavingsOverviewProps) {
-  const totals = trips.reduce(
-    (acc, trip) => {
-      acc.totalDistance += trip.distanceDriven;
-      if (trip.vehicleType === 'EV') {
-        acc.totalEVEmissions += trip.emissions;
-        acc.totalDieselEquivalentEmissions += trip.comparisonEmissions;
-      } else { // Diesel
-        acc.totalEVEmissions += trip.comparisonEmissions;
-        acc.totalDieselEquivalentEmissions += trip.emissions;
+  const { dailyData, totals } = useMemo(() => {
+    const dailyMap: { [key: string]: { savings: number } } = {};
+    const runningTotals = { totalDistance: 0, totalEVEmissions: 0, totalDieselEquivalentEmissions: 0 };
+
+    trips.forEach((trip) => {
+      // Safely get date
+      const tripDateObj = trip.tripDate instanceof Timestamp ? trip.tripDate.toDate() : trip.tripDate;
+      const day = format(tripDateObj, "yyyy-MM-dd");
+      
+      if (!dailyMap[day]) {
+        dailyMap[day] = { savings: 0 };
       }
-      return acc;
-    },
-    { totalDistance: 0, totalEVEmissions: 0, totalDieselEquivalentEmissions: 0 }
-  );
+
+      const tripSavings = trip.comparisonEmissions - trip.emissions;
+      dailyMap[day].savings += tripSavings;
+
+      // Update running totals
+      runningTotals.totalDistance += trip.distanceDriven;
+      if (trip.vehicleType === 'EV') {
+        runningTotals.totalEVEmissions += trip.emissions;
+        runningTotals.totalDieselEquivalentEmissions += trip.comparisonEmissions;
+      } else { // Diesel
+        runningTotals.totalEVEmissions += trip.comparisonEmissions;
+        runningTotals.totalDieselEquivalentEmissions += trip.emissions;
+      }
+    });
+
+    const chartData = Object.keys(dailyMap)
+      .map(day => ({
+        date: day,
+        savings: dailyMap[day].savings,
+      }))
+      .sort((a, b) => new Date(a.date).getTime() - new Date(b.date).getTime());
+    
+    return { dailyData: chartData, totals: runningTotals };
+
+  }, [trips]);
   
   const totalSavings = totals.totalDieselEquivalentEmissions - totals.totalEVEmissions;
-
-  const chartData = [
-    { type: "EV Fleet", emissions: totals.totalEVEmissions, fill: "var(--color-ev)" },
-    { type: "Diesel Equivalent", emissions: totals.totalDieselEquivalentEmissions, fill: "var(--color-diesel)" },
-  ];
 
   if (trips.length === 0) {
     return null;
@@ -102,19 +116,20 @@ export function SavingsOverview({ trips }: SavingsOverviewProps) {
         </div>
         <Card>
           <CardHeader>
-            <CardTitle className="font-headline">Total Emissions Comparison</CardTitle>
-            <CardDescription>A summary of your fleet's total emissions compared to a full diesel fleet.</CardDescription>
+            <CardTitle className="font-headline">Daily CO₂ Savings</CardTitle>
+            <CardDescription>This chart shows the total CO₂ saved each day based on your logged trips.</CardDescription>
           </CardHeader>
           <CardContent>
              <ChartContainer config={chartConfig} className="min-h-[200px] w-full">
               <ResponsiveContainer width="100%" height={250}>
-                <BarChart accessibilityLayer data={chartData} margin={{ top: 20 }}>
+                <BarChart accessibilityLayer data={dailyData} margin={{ top: 20 }}>
                    <CartesianGrid vertical={false} />
                    <XAxis
-                    dataKey="type"
+                    dataKey="date"
                     tickLine={false}
                     tickMargin={10}
                     axisLine={false}
+                    tickFormatter={(value) => format(new Date(value), "MMM d")}
                   />
                   <YAxis
                     stroke="#888888"
@@ -126,17 +141,12 @@ export function SavingsOverview({ trips }: SavingsOverviewProps) {
                   <ChartTooltip
                     cursor={false}
                     content={<ChartTooltipContent 
-                      labelKey="emissions"
+                      labelFormatter={(label, payload) => format(new Date(label), "PPP")}
+                      formatter={(value) => [`${formatNumber(value as number)} kg`, 'Savings']}
                       indicator="dot"
-                      formatter={(value, name) => (
-                        <div className="flex flex-col">
-                          <span className="font-bold">{name}</span>
-                          <span>{formatNumber(value as number)} kg CO₂</span>
-                        </div>
-                      )}
                     />}
                   />
-                  <Bar dataKey="emissions" radius={4} />
+                  <Bar dataKey="savings" fill="var(--color-savings)" radius={4} />
                 </BarChart>
               </ResponsiveContainer>
              </ChartContainer>
