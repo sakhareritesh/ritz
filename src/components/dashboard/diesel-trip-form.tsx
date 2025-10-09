@@ -5,7 +5,7 @@ import { zodResolver } from "@hookform/resolvers/zod";
 import { useForm } from "react-hook-form";
 import type * as z from "zod";
 import { format } from "date-fns";
-import { collection } from "firebase/firestore";
+import { collection, Timestamp } from "firebase/firestore";
 import { useFirestore, useUser, addDocumentNonBlocking } from "@/firebase";
 
 import { Button } from "@/components/ui/button";
@@ -40,7 +40,7 @@ import { useToast } from "@/hooks/use-toast";
 import { EV_ENERGY_CONSUMPTION } from "@/lib/constants";
 
 type DieselTripFormProps = {
-  onTripAdded: (trip: TripWithEmissions, suggestions: AISuggestions) => void;
+  onTripAdded: (suggestions: AISuggestions) => void;
   isSubmitting: boolean;
   setIsSubmitting: (isSubmitting: boolean) => void;
 };
@@ -55,7 +55,7 @@ export function DieselTripForm({ onTripAdded, isSubmitting, setIsSubmitting }: D
     defaultValues: {
       routeName: "",
       tripDate: new Date(),
-      distanceDriven: 0,
+      distanceDriven: "" as any,
     },
   });
 
@@ -78,7 +78,7 @@ export function DieselTripForm({ onTripAdded, isSubmitting, setIsSubmitting }: D
     }
 
     // Prepare trip data
-    const tripData: Omit<TripWithEmissions, 'id'> = {
+    const tripData: Omit<TripWithEmissions, 'id' | 'tripDate'> & { tripDate: Date | Timestamp } = {
       ...values,
       distanceDriven: distanceNum,
       vehicleType: 'Diesel',
@@ -90,17 +90,21 @@ export function DieselTripForm({ onTripAdded, isSubmitting, setIsSubmitting }: D
       ),
       userId: user.uid,
     };
+    
+    // Convert JS Date to Firestore Timestamp for serialization
+    tripData.tripDate = Timestamp.fromDate(values.tripDate);
 
     // 1. Save trip to Firestore non-blockingly and get the full trip object with ID
     const tripsColRef = collection(firestore, `users/${user.uid}/trips`);
-    const newTripWithId = addDocumentNonBlocking<TripWithEmissions>(tripsColRef, tripData);
+    addDocumentNonBlocking<Omit<TripWithEmissions, 'id'>>(tripsColRef, tripData as Omit<TripWithEmissions, 'id'>);
+
 
     // 2. Show immediate feedback
     toast({
       title: "Diesel Trip Added",
       description: "Your trip is saved. Analyzing for suggestions...",
     });
-    form.reset({ routeName: '', tripDate: new Date(), distanceDriven: 0 });
+    form.reset({ routeName: '', tripDate: new Date(), distanceDriven: "" as any });
 
     // 3. Fetch AI suggestions in the background
     try {
@@ -111,11 +115,11 @@ export function DieselTripForm({ onTripAdded, isSubmitting, setIsSubmitting }: D
             tripDate: values.tripDate,
         };
         const aiSuggestions = await getAISuggestions(aiInput);
-        onTripAdded(newTripWithId, aiSuggestions); // Update suggestions UI
+        onTripAdded(aiSuggestions); // Update suggestions UI
     } catch (error) {
         console.error("AI suggestion error:", error);
         // Optionally update UI to show that suggestions failed
-        onTripAdded(newTripWithId, { suggestions: ["Could not fetch AI suggestions at this time."] });
+        onTripAdded({ suggestions: ["Could not fetch AI suggestions at this time."] });
     } finally {
         setIsSubmitting(false); // UI is now interactive again
     }
@@ -141,7 +145,7 @@ export function DieselTripForm({ onTripAdded, isSubmitting, setIsSubmitting }: D
                    <div className="relative">
                     <Droplets className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground" />
                     <FormControl>
-                      <Input type="number" className="pl-8" placeholder="e.g., 150" {...field} value={field.value ?? ""} onChange={e => field.onChange(e.target.value === '' ? '' : e.target.valueAsNumber)} />
+                      <Input type="number" className="pl-8" placeholder="e.g., 150" {...field} onChange={e => field.onChange(e.target.value === '' ? '' : e.target.valueAsNumber)} />
                     </FormControl>
                   </div>
                   <FormMessage />

@@ -1,7 +1,7 @@
 
 "use client";
 
-import { useState, useMemo } from "react";
+import { useState, useMemo, useEffect } from "react";
 import { collection, query, orderBy } from "firebase/firestore";
 import { useFirestore, useUser, useCollection, useMemoFirebase } from "@/firebase";
 import type { TripWithEmissions, AISuggestions } from "@/lib/types";
@@ -19,9 +19,6 @@ function EVTrackerPage() {
   const firestore = useFirestore();
   const { user } = useUser();
 
-  // Local state to hold trips, initialized with fetched data
-  const [localTrips, setLocalTrips] = useState<TripWithEmissions[]>([]);
-  
   const tripsQuery = useMemoFirebase(
     () =>
       user
@@ -33,25 +30,13 @@ function EVTrackerPage() {
     [firestore, user]
   );
 
-  const { data: fetchedTrips, isLoading: areTripsLoading } = useCollection<TripWithEmissions>(tripsQuery);
-
-  // When fetchedTrips update, we update localTrips.
-  // This is a one-way sync from Firestore to local state.
-  useState(() => {
-    if (fetchedTrips) {
-      setLocalTrips(fetchedTrips);
-    }
-  }, [fetchedTrips]);
-
-
-  const evTrips = useMemo(() => localTrips?.filter(t => t.vehicleType === 'EV') || [], [localTrips]);
+  const { data: trips, isLoading: areTripsLoading } = useCollection<TripWithEmissions>(tripsQuery);
+  const evTrips = useMemo(() => trips?.filter(t => t.vehicleType === 'EV') || [], [trips]);
 
   const [latestSuggestions, setLatestSuggestions] = useState<string[] | null>(null);
   const [isSubmitting, setIsSubmitting] = useState(false);
 
-  const handleTripAdded = (trip: TripWithEmissions, suggestions: AISuggestions) => {
-    // Optimistically add the new trip to the local state
-    setLocalTrips(prevTrips => [trip, ...prevTrips].sort((a, b) => new Date(b.tripDate).getTime() - new Date(a.tripDate).getTime()));
+  const handleTripAdded = (suggestions: AISuggestions) => {
     setLatestSuggestions(suggestions.suggestions);
   };
 
@@ -79,9 +64,9 @@ function EVTrackerPage() {
           </div>
         </div>
         <Separator />
-        <SavingsOverview trips={localTrips || []} />
+        <SavingsOverview trips={trips || []} />
       </main>
-      <AppFooter trips={localTrips || []} />
+      <AppFooter trips={trips || []} />
     </div>
   );
 }
