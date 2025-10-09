@@ -8,6 +8,7 @@ import { Header } from "@/components/dashboard/header";
 import { Hero } from "@/components/dashboard/hero";
 import { AppFooter } from "@/components/footer";
 import { AuthGuard } from "@/components/auth-guard";
+import { BulkUploadCard } from "@/components/dashboard/bulk-upload-card";
 
 function AnalyzerPage() {
   const firestore = useFirestore();
@@ -35,7 +36,9 @@ function AnalyzerPage() {
           description="Analyze your entire fleet's trip data. We'll process it, calculate emissions, and add it to your dashboards for a complete overview."
         />
         <div className="grid place-items-center gap-8">
-           
+           <div className="w-full max-w-2xl">
+             <BulkUploadCard />
+           </div>
         </div>
       </main>
       <AppFooter trips={trips || []} />
