@@ -44,6 +44,9 @@ import { evFormSchema, type AISuggestions, type TripWithEmissions } from "@/lib/
 import { getAISuggestions } from "@/lib/actions";
 import { useToast } from "@/hooks/use-toast";
 import { evScooterModels, evVanModels, getAllEVModels } from "@/lib/ev-models";
+import { useUser } from "@/firebase";
+import { addDoc, collection, serverTimestamp } from "firebase/firestore";
+import { useFirestore } from "@/firebase";
 
 
 type TripFormProps = {
@@ -55,6 +58,8 @@ type TripFormProps = {
 export function TripForm({ onTripAdded, isSubmitting, setIsSubmitting }: TripFormProps) {
   const { toast } = useToast();
   const allEVModels = getAllEVModels();
+  const { user, profile } = useUser();
+  const firestore = useFirestore();
 
   const form = useForm<z.infer<typeof evFormSchema>>({
     resolver: zodResolver(evFormSchema),
@@ -127,51 +132,45 @@ export function TripForm({ onTripAdded, isSubmitting, setIsSubmitting }: TripFor
 
 
   async function onSubmit(values: z.infer<typeof evFormSchema>) {
+    if (!user || !profile) {
+      toast({
+        variant: "destructive",
+        title: "Authentication Error",
+        description: "Your profile is still loading. Please wait a moment.",
+      });
+      return;
+    }
+    
     setIsSubmitting(true);
 
     const distanceNum = parseFloat(values.distanceDriven as any);
     const batteryUsedNum = parseFloat(values.batteryUsed as any);
 
-    if (isNaN(distanceNum) || distanceNum <= 0) {
-      form.setError("distanceDriven", { message: "Distance must be a positive number."});
-      setIsSubmitting(false);
-      return;
-    }
-     if (isNaN(batteryUsedNum) || batteryUsedNum <= 0) {
-      form.setError("batteryUsed", { message: "Battery usage must be a positive number."});
-      setIsSubmitting(false);
-      return;
-    }
-
-
-    // Prepare trip data
-    const tripData: Omit<TripWithEmissions, 'id' | 'emissions' | 'comparisonEmissions'> = {
-      userId: 'local-user', // Placeholder
-      clientId: 'local-client', // Placeholder
-      vehicleType: 'EV',
+    const tripDataForDb = {
+      userId: user.uid,
+      clientId: profile.clientId,
+      vehicleType: 'EV' as const,
       tripDate: values.tripDate,
       routeName: values.routeName,
       distanceDriven: distanceNum,
       evModel: values.evModel,
       energyConsumption: values.energyConsumption,
       batteryUsed: batteryUsedNum,
+      createdAt: serverTimestamp(),
     };
 
-    const tripDataWithEmissions = {
-        ...tripData,
-        emissions: calculateEmissions(distanceNum, 'EV', values.energyConsumption),
-        comparisonEmissions: calculateEmissions(distanceNum, 'Diesel'),
-    }
-
-    const newTrip: TripWithEmissions = {
-      ...tripDataWithEmissions,
-      id: `trip-${new Date().getTime()}`
-    }
+    const newTripForUI: TripWithEmissions = {
+      ...tripDataForDb,
+      id: `temp-${new Date().getTime()}`,
+      emissions: calculateEmissions(distanceNum, 'EV', values.energyConsumption),
+      comparisonEmissions: calculateEmissions(distanceNum, 'Diesel'),
+    };
 
     toast({
       title: "EV Trip Added",
-      description: "Your scooter trip is saved. Analyzing for suggestions...",
+      description: "Your trip is saved. Analyzing for suggestions...",
     });
+    
     form.reset({
       routeName: "",
       tripDate: new Date(),
@@ -182,6 +181,10 @@ export function TripForm({ onTripAdded, isSubmitting, setIsSubmitting }: TripFor
     });
     
     try {
+      if (!firestore) throw new Error("Firestore is not available");
+      const tripsRef = collection(firestore, 'clients', profile.clientId, 'users', user.uid, 'trips');
+      await addDoc(tripsRef, tripDataForDb);
+      
       const aiInput = {
         vehicleType: 'EV' as const,
         distanceDriven: distanceNum,
@@ -189,11 +192,18 @@ export function TripForm({ onTripAdded, isSubmitting, setIsSubmitting }: TripFor
         tripDate: values.tripDate,
         batteryUsed: values.batteryUsed as number,
       };
+
       const aiSuggestions = await getAISuggestions(aiInput);
-      onTripAdded(newTrip, aiSuggestions);
-    } catch (error) {
-      console.error("AI suggestion error:", error);
-      onTripAdded(newTrip, { suggestions: ["Could not fetch AI suggestions at this time."] });
+      onTripAdded(newTripForUI, aiSuggestions);
+
+    } catch (error: any) {
+      console.error("Submission error:", error);
+      toast({
+        variant: "destructive",
+        title: "Submission failed",
+        description: error.message || "Could not save trip to the database.",
+      });
+      onTripAdded(newTripForUI, { suggestions: ["Could not fetch AI suggestions at this time."] });
     } finally {
       setIsSubmitting(false);
     }

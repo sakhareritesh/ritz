@@ -84,3 +84,11 @@ export const userProfileSchema = z.object({
   clientId: z.string(),
 });
 export type UserProfile = z.infer<typeof userProfileSchema>;
+
+export const signUpSchema = z.object({
+  organizationName: z.string().min(2, "Organization name is required"),
+  displayName: z.string().min(2, "Your name is required"),
+  email: z.string().email(),
+  password: z.string().min(8, "Password must be at least 8 characters"),
+});
+export type SignUpData = z.infer<typeof signUpSchema>;

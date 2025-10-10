@@ -2,7 +2,6 @@
 {
   "entities": {
     "UserProfile": {
-      "$schema": "http://json-schema.org/draft-07/schema#",
       "title": "User Profile",
       "type": "object",
       "description": "Represents a user's profile information.",
@@ -42,7 +41,6 @@
       ]
     },
     "Client": {
-      "$schema": "http://json-schema.org/draft-07/schema#",
       "title": "Client",
       "type": "object",
       "description": "Represents a client organization.",
@@ -62,7 +60,6 @@
       ]
     },
     "Trip": {
-      "$schema": "http://json-schema.org/draft-07/schema#",
       "title": "Trip",
       "type": "object",
       "description": "Represents a single trip recorded by a user.",
@@ -128,16 +125,13 @@
         "vehicleType",
         "tripDate",
         "distanceDriven",
-        "routeName",
-        "emissions",
-        "comparisonEmissions"
+        "routeName"
       ]
     }
   },
   "auth": {
     "providers": [
-      "password",
-      "anonymous"
+      "password"
     ]
   },
   "firestore": {
@@ -145,7 +139,6 @@
       {
         "path": "/clients/{clientId}",
         "definition": {
-          "entityName": "Client",
           "schema": {
             "$ref": "#/entities/Client"
           },
@@ -155,7 +148,6 @@
       {
         "path": "/clients/{clientId}/users/{userId}",
         "definition": {
-          "entityName": "UserProfile",
           "schema": {
             "$ref": "#/entities/UserProfile"
           },
@@ -165,14 +157,12 @@
       {
         "path": "/clients/{clientId}/users/{userId}/trips/{tripId}",
         "definition": {
-          "entityName": "Trip",
           "schema": {
             "$ref": "#/entities/Trip"
           },
           "description": "A subcollection storing trips recorded by a specific user within a client organization."
         }
       }
-    ],
-    "reasoning": "The database is structured for multi-tenancy. A top-level `/clients` collection holds all organizations. Each client document contains a `users` subcollection, and each user document within that contains a `trips` subcollection. This nested structure (`Client -> User -> Trips`) ensures clear data ownership and simplifies security rules, as access can be granted based on the path hierarchy."
+    ]
   }
 }

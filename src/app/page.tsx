@@ -11,17 +11,35 @@ import { AiSuggestions } from "@/components/dashboard/ai-suggestions";
 import { SavingsOverview } from "@/components/dashboard/savings-overview";
 import { AppFooter } from "@/components/footer";
 import { Separator } from "@/components/ui/separator";
+import { AuthGuard } from "@/components/auth-guard";
+import { useUser } from "@/firebase";
+import { useCollection } from "@/firebase";
+import { collection } from "firebase/firestore";
+import { useFirestore } from "@/firebase";
 
 function EVTrackerPage() {
-  const [allTrips, setAllTrips] = useState<TripWithEmissions[]>([]);
+  const { user, profile, isProfileLoading } = useUser();
+  const firestore = useFirestore();
 
-  const evTrips = useMemo(() => allTrips.filter(t => t.vehicleType === 'EV').sort((a, b) => new Date(b.tripDate).getTime() - new Date(a.tripDate).getTime()), [allTrips]);
+  const tripsQuery = useMemo(() => {
+    if (!user || !profile?.clientId) return null;
+    return collection(firestore, 'clients', profile.clientId, 'users', user.uid, 'trips');
+  }, [firestore, user, profile]);
+
+  const { data: allTrips = [], isLoading: isLoadingTrips } = useCollection(tripsQuery);
+
+
+  const evTrips = useMemo(() => (allTrips as TripWithEmissions[]).filter(t => t.vehicleType === 'EV').sort((a, b) => {
+    const dateA = (a.tripDate as any)?.toDate ? (a.tripDate as any).toDate() : new Date(a.tripDate);
+    const dateB = (b.tripDate as any)?.toDate ? (b.tripDate as any).toDate() : new Date(b.tripDate);
+    return dateB.getTime() - dateA.getTime();
+  }), [allTrips]);
 
   const [latestSuggestions, setLatestSuggestions] = useState<string[] | null>(null);
   const [isSubmitting, setIsSubmitting] = useState(false);
 
   const handleTripAdded = (newTrip: TripWithEmissions, suggestions: AISuggestions) => {
-    setAllTrips(prevTrips => [newTrip, ...prevTrips]);
+    // No need to manually add to state, Firestore listener will do it.
     setLatestSuggestions(suggestions.suggestions);
   };
 
@@ -45,20 +63,22 @@ function EVTrackerPage() {
             />
           </div>
           <div className="flex flex-col gap-8 lg:col-span-3">
-            <TripAnalysisCard trip={latestTrip} isLoading={isSubmitting} />
+            <TripAnalysisCard trip={latestTrip} isLoading={isSubmitting || isLoadingTrips} />
             <AiSuggestions suggestions={latestSuggestions} isLoading={isSubmitting} />
           </div>
         </div>
         <Separator />
-        <SavingsOverview trips={allTrips} />
+        <SavingsOverview trips={allTrips as TripWithEmissions[]} />
       </main>
-      <AppFooter trips={allTrips} />
+      <AppFooter trips={allTrips as TripWithEmissions[]} />
     </div>
   );
 }
 
 export default function Home() {
   return (
-      <EVTrackerPage />
+      <AuthGuard>
+        <EVTrackerPage />
+      </AuthGuard>
   );
 }
