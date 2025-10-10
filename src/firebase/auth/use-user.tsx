@@ -5,7 +5,7 @@ import { useEffect, useState } from 'react';
 
 import { useAuth, useFirestore, useDoc } from '@/firebase';
 import type { UserProfile } from '@/lib/types';
-import { doc } from 'firebase/firestore';
+import { doc, getDocs, collection, getDoc } from 'firebase/firestore';
 
 export function useUser() {
   const auth = useAuth();
