@@ -21,7 +21,7 @@ function DieselTrackerPage() {
   
   const tripsQuery = useMemoFirebase(
     () => {
-      // Wait until the profile is loaded, exists, and has a clientId before creating a query.
+      // Wait until the profile is loaded and exists before creating a query.
       if (isProfileLoading || !profile) {
         return null;
       }
