@@ -25,7 +25,7 @@ function EVTrackerPage() {
     if (!user || !profile?.clientId) return null;
     return query(
         collection(firestore, 'clients', profile.clientId, 'users', user.uid, 'trips'),
-        orderBy('tripDate', 'desc')
+        orderBy('createdAt', 'desc')
     );
   }, [firestore, user, profile]);
 
@@ -34,26 +34,33 @@ function EVTrackerPage() {
   const [localTrips, setLocalTrips] = useState<TripWithEmissions[]>([]);
 
   const allTrips = useMemo(() => {
-    const combinedTrips = [...localTrips];
-    const localTripIds = new Set(localTrips.map(t => t.id));
+    const combined = [...localTrips];
+    const localIds = new Set(localTrips.map(t => t.id));
 
     if (fetchedTrips) {
-      fetchedTrips.forEach(fetchedTrip => {
-        // Add fetched trip only if no local trip with the same (temporary) ID exists
-        if (!localTripIds.has(fetchedTrip.id)) {
-            // Also, handle cases where a fetched trip might replace a temp one
-            // by checking for a more robust unique identifier if available.
-            // For now, simple ID check is used. Let's assume temp IDs are unique enough.
-            combinedTrips.push(fetchedTrip);
-        }
-      });
+        fetchedTrips.forEach(ft => {
+            // A temporary trip is identified by having a `temp-` prefix and a matching `createdAt` JS Date.
+            // A fetched trip has a Firestore ID and a `createdAt` that is a Timestamp.
+            const matchingLocalTrip = localTrips.find(lt =>
+                lt.id.startsWith('temp-') &&
+                ft.routeName === lt.routeName &&
+                ft.distanceDriven === lt.distanceDriven &&
+                (lt.createdAt as Date).getTime() === (ft.createdAt as Timestamp)?.toDate().getTime()
+            );
+
+            // If a matching local trip is found, we've already accounted for it.
+            // If not, it's a trip that was not locally created, so add it.
+            if (!matchingLocalTrip) {
+                combined.push(ft);
+            }
+        });
     }
     
     // Sort all trips by date, handling both Date and Timestamp objects
-    return combinedTrips.sort((a, b) => {
-        const dateA = a.tripDate instanceof Timestamp ? a.tripDate.toDate() : new Date(a.tripDate);
-        const dateB = b.tripDate instanceof Timestamp ? b.tripDate.toDate() : new Date(b.tripDate);
-        return dateB.getTime() - dateA.getTime();
+    return combined.sort((a, b) => {
+        const dateA = a.createdAt instanceof Timestamp ? a.createdAt.toDate() : a.createdAt;
+        const dateB = b.createdAt instanceof Timestamp ? b.createdAt.toDate() : b.createdAt;
+        return (dateB?.getTime() ?? 0) - (dateA?.getTime() ?? 0);
     });
   }, [localTrips, fetchedTrips]);
   
@@ -66,7 +73,6 @@ function EVTrackerPage() {
   const [isSubmitting, setIsSubmitting] = useState(false);
 
   const handleTripAdded = (newTrip: TripWithEmissions, suggestions: AISuggestions) => {
-    // Add new trip to the start of the local trips array
     setLocalTrips(prevTrips => [newTrip, ...prevTrips]);
     if (suggestions.suggestions.length > 0) {
       setLatestSuggestions(suggestions.suggestions);

@@ -11,7 +11,7 @@ const allEVModels = getAllEVModels();
 const evModelIds = allEVModels.map(model => model.id) as [string, ...string[]];
 
 // Base schema for dates, accepting JS Date or Firestore Timestamp
-const tripDateSchema = z.union([z.instanceof(Date), z.instanceof(Timestamp)]);
+const createdAtSchema = z.union([z.instanceof(Date), z.instanceof(Timestamp)]);
 
 export const evFormSchema = z.object({
   distanceDriven: z.union([z.string(), z.number()]).pipe(z.coerce.number().positive({ message: "Distance must be a positive number." })),
@@ -35,9 +35,10 @@ export const tripSchemaFirestore = z.intersection(
         userId: z.string(),
         clientId: z.string(), // Added clientId
         vehicleType: vehicleTypeEnum,
-        tripDate: tripDateSchema, // To handle Firestore Timestamps
+        tripDate: createdAtSchema, // To handle Firestore Timestamps
         routeName: z.string(),
         distanceDriven: z.coerce.number().positive(),
+        createdAt: createdAtSchema.optional(),
     }),
     z.discriminatedUnion("vehicleType", [
         evFormSchema.extend({
@@ -54,6 +55,7 @@ export const tripSchemaFirestore = z.intersection(
 export type Trip = z.infer<typeof tripSchemaFirestore> & {
     id: string; // ID is guaranteed in the app
     tripDate: Date | Timestamp;
+    createdAt?: Date | Timestamp;
 };
 
 export type TripWithEmissions = Trip & {

@@ -142,6 +142,7 @@ export function TripForm({ onTripAdded, isSubmitting, setIsSubmitting }: TripFor
     }
     
     setIsSubmitting(true);
+    const optimisticCreatedAt = new Date();
 
     const distanceNum = parseFloat(values.distanceDriven as any);
     const batteryUsedNum = parseFloat(values.batteryUsed as any);
@@ -160,8 +161,8 @@ export function TripForm({ onTripAdded, isSubmitting, setIsSubmitting }: TripFor
 
     const newTripForUI: TripWithEmissions = {
       ...tripDataForDb,
-      createdAt: new Date(), // Use JS date for optimistic
-      id: `temp-${new Date().getTime()}`,
+      createdAt: optimisticCreatedAt, // Use JS date for optimistic
+      id: `temp-${optimisticCreatedAt.getTime()}`,
       emissions: calculateEmissions(distanceNum, 'EV', values.energyConsumption),
       comparisonEmissions: calculateEmissions(distanceNum, 'Diesel'),
       tripDate: new Date(values.tripDate),
@@ -200,13 +201,13 @@ export function TripForm({ onTripAdded, isSubmitting, setIsSubmitting }: TripFor
       
       const dbPayload = { ...tripDataForDb, createdAt: serverTimestamp() };
 
-      const [aiSuggestions, _] = await Promise.all([
+      const [aiSuggestions, docRef] = await Promise.all([
           aiSuggestionsPromise,
           addDoc(collection(firestore, 'clients', profile.clientId, 'users', user.uid, 'trips'), dbPayload)
       ]);
       
-      // Update UI again with suggestions
-      onTripAdded(newTripForUI, aiSuggestions);
+      const finalTrip = { ...newTripForUI, id: docRef.id };
+      onTripAdded(finalTrip, aiSuggestions);
 
     } catch (error: any) {
       console.error("Submission error:", error);

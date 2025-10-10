@@ -25,7 +25,7 @@ function DieselTrackerPage() {
     if (!user || !profile?.clientId) return null;
     return query(
       collection(firestore, 'clients', profile.clientId, 'users', user.uid, 'trips'),
-      orderBy('tripDate', 'desc')
+      orderBy('createdAt', 'desc')
     );
   }, [firestore, user, profile]);
 
@@ -33,21 +33,27 @@ function DieselTrackerPage() {
   const [localTrips, setLocalTrips] = useState<TripWithEmissions[]>([]);
 
   const allTrips = useMemo(() => {
-    const combinedTrips = [...localTrips];
-    const localTripIds = new Set(localTrips.map(t => t.id));
+    const combined = [...localTrips];
 
     if (fetchedTrips) {
-      fetchedTrips.forEach(fetchedTrip => {
-        if (!localTripIds.has(fetchedTrip.id)) {
-            combinedTrips.push(fetchedTrip);
-        }
-      });
+        fetchedTrips.forEach(ft => {
+            const matchingLocalTrip = localTrips.find(lt =>
+                lt.id.startsWith('temp-') &&
+                ft.routeName === lt.routeName &&
+                ft.distanceDriven === lt.distanceDriven &&
+                (lt.createdAt as Date).getTime() === (ft.createdAt as Timestamp)?.toDate().getTime()
+            );
+
+            if (!matchingLocalTrip) {
+                combined.push(ft);
+            }
+        });
     }
 
-    return combinedTrips.sort((a, b) => {
-        const dateA = a.tripDate instanceof Timestamp ? a.tripDate.toDate() : new Date(a.tripDate);
-        const dateB = b.tripDate instanceof Timestamp ? b.tripDate.toDate() : new Date(b.tripDate);
-        return dateB.getTime() - dateA.getTime();
+    return combined.sort((a, b) => {
+        const dateA = a.createdAt instanceof Timestamp ? a.createdAt.toDate() : a.createdAt;
+        const dateB = b.createdAt instanceof Timestamp ? b.createdAt.toDate() : b.createdAt;
+        return (dateB?.getTime() ?? 0) - (dateA?.getTime() ?? 0);
     });
   }, [localTrips, fetchedTrips]);
   
