@@ -2,8 +2,6 @@
 "use client";
 
 import { useState, useMemo } from "react";
-import { collection, query, orderBy } from "firebase/firestore";
-import { useFirestore, useUser, useCollection, useMemoFirebase } from "@/firebase";
 import type { TripWithEmissions, AISuggestions } from "@/lib/types";
 import { Header } from "@/components/dashboard/header";
 import { Hero } from "@/components/dashboard/hero";
@@ -13,31 +11,17 @@ import { AiSuggestions } from "@/components/dashboard/ai-suggestions";
 import { SavingsOverview } from "@/components/dashboard/savings-overview";
 import { AppFooter } from "@/components/footer";
 import { Separator } from "@/components/ui/separator";
-import { AuthGuard } from "@/components/auth-guard";
 
 function EVTrackerPage() {
-  const firestore = useFirestore();
-  const { user, profile, isUserLoading, isProfileLoading } = useUser();
+  const [allTrips, setAllTrips] = useState<TripWithEmissions[]>([]);
 
-  const tripsQuery = useMemoFirebase(
-    () => {
-      if (isUserLoading || isProfileLoading || !user || !profile?.clientId) {
-        return null;
-      }
-       // Trips are now in a subcollection: /clients/{clientId}/users/{userId}/trips
-      const tripsCollection = collection(firestore, 'clients', profile.clientId, 'users', user.uid, 'trips');
-      return query(tripsCollection, orderBy("tripDate", "desc"));
-    },
-    [firestore, user, profile, isUserLoading, isProfileLoading]
-  );
-
-  const { data: allTrips, isLoading: areTripsLoading } = useCollection<TripWithEmissions>(tripsQuery);
-  const evTrips = useMemo(() => allTrips?.filter(t => t.vehicleType === 'EV') || [], [allTrips]);
+  const evTrips = useMemo(() => allTrips.filter(t => t.vehicleType === 'EV').sort((a, b) => new Date(b.tripDate).getTime() - new Date(a.tripDate).getTime()), [allTrips]);
 
   const [latestSuggestions, setLatestSuggestions] = useState<string[] | null>(null);
   const [isSubmitting, setIsSubmitting] = useState(false);
 
-  const handleTripAdded = (suggestions: AISuggestions) => {
+  const handleTripAdded = (newTrip: TripWithEmissions, suggestions: AISuggestions) => {
+    setAllTrips(prevTrips => [newTrip, ...prevTrips]);
     setLatestSuggestions(suggestions.suggestions);
   };
 
@@ -58,26 +42,23 @@ function EVTrackerPage() {
               onTripAdded={handleTripAdded}
               isSubmitting={isSubmitting}
               setIsSubmitting={setIsSubmitting}
-              isProfileLoading={isUserLoading || isProfileLoading}
             />
           </div>
           <div className="flex flex-col gap-8 lg:col-span-3">
-            <TripAnalysisCard trip={latestTrip} isLoading={isSubmitting || areTripsLoading} />
+            <TripAnalysisCard trip={latestTrip} isLoading={isSubmitting} />
             <AiSuggestions suggestions={latestSuggestions} isLoading={isSubmitting} />
           </div>
         </div>
         <Separator />
-        <SavingsOverview trips={allTrips || []} />
+        <SavingsOverview trips={allTrips} />
       </main>
-      <AppFooter trips={allTrips || []} />
+      <AppFooter trips={allTrips} />
     </div>
   );
 }
 
 export default function Home() {
   return (
-    <AuthGuard>
       <EVTrackerPage />
-    </AuthGuard>
   );
 }

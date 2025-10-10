@@ -5,9 +5,6 @@ import { zodResolver } from "@hookform/resolvers/zod";
 import { useForm } from "react-hook-form";
 import type * as z from "zod";
 import { format } from "date-fns";
-import { collection, Timestamp } from "firebase/firestore";
-import { useFirestore, useUser, addDocumentNonBlocking } from "@/firebase";
-
 
 import { Button } from "@/components/ui/button";
 import {
@@ -50,16 +47,13 @@ import { evScooterModels, evVanModels, getAllEVModels } from "@/lib/ev-models";
 
 
 type TripFormProps = {
-  onTripAdded: (suggestions: AISuggestions) => void;
+  onTripAdded: (newTrip: TripWithEmissions, suggestions: AISuggestions) => void;
   isSubmitting: boolean;
   setIsSubmitting: (isSubmitting: boolean) => void;
-  isProfileLoading: boolean;
 };
 
-export function TripForm({ onTripAdded, isSubmitting, setIsSubmitting, isProfileLoading }: TripFormProps) {
+export function TripForm({ onTripAdded, isSubmitting, setIsSubmitting }: TripFormProps) {
   const { toast } = useToast();
-  const firestore = useFirestore();
-  const { user, profile } = useUser();
   const allEVModels = getAllEVModels();
 
   const form = useForm<z.infer<typeof evFormSchema>>({
@@ -133,14 +127,6 @@ export function TripForm({ onTripAdded, isSubmitting, setIsSubmitting, isProfile
 
 
   async function onSubmit(values: z.infer<typeof evFormSchema>) {
-    if (!user || !profile) {
-      toast({
-        variant: "destructive",
-        title: "Profile Not Ready",
-        description: "Your profile is still loading. Please wait a moment and try again.",
-      });
-      return;
-    }
     setIsSubmitting(true);
 
     const distanceNum = parseFloat(values.distanceDriven as any);
@@ -160,10 +146,10 @@ export function TripForm({ onTripAdded, isSubmitting, setIsSubmitting, isProfile
 
     // Prepare trip data
     const tripData: Omit<TripWithEmissions, 'id' | 'emissions' | 'comparisonEmissions'> = {
-      userId: user.uid,
-      clientId: profile.clientId,
+      userId: 'local-user', // Placeholder
+      clientId: 'local-client', // Placeholder
       vehicleType: 'EV',
-      tripDate: values.tripDate, // Keep as JS Date for now
+      tripDate: values.tripDate,
       routeName: values.routeName,
       distanceDriven: distanceNum,
       evModel: values.evModel,
@@ -177,12 +163,11 @@ export function TripForm({ onTripAdded, isSubmitting, setIsSubmitting, isProfile
         comparisonEmissions: calculateEmissions(distanceNum, 'Diesel'),
     }
 
+    const newTrip: TripWithEmissions = {
+      ...tripDataWithEmissions,
+      id: `trip-${new Date().getTime()}`
+    }
 
-    // Save trip to Firestore in the nested subcollection
-    const tripsColRef = collection(firestore, `clients/${profile.clientId}/users/${user.uid}/trips`);
-    addDocumentNonBlocking<Omit<TripWithEmissions, 'id'>>(tripsColRef, tripDataWithEmissions);
-
-    // 2. Show immediate feedback and reset form
     toast({
       title: "EV Trip Added",
       description: "Your scooter trip is saved. Analyzing for suggestions...",
@@ -196,7 +181,6 @@ export function TripForm({ onTripAdded, isSubmitting, setIsSubmitting, isProfile
       batteryUsed: "",
     });
     
-    // 3. Fetch AI suggestions in the background
     try {
       const aiInput = {
         vehicleType: 'EV' as const,
@@ -206,10 +190,10 @@ export function TripForm({ onTripAdded, isSubmitting, setIsSubmitting, isProfile
         batteryUsed: values.batteryUsed as number,
       };
       const aiSuggestions = await getAISuggestions(aiInput);
-      onTripAdded(aiSuggestions);
+      onTripAdded(newTrip, aiSuggestions);
     } catch (error) {
       console.error("AI suggestion error:", error);
-      onTripAdded({ suggestions: ["Could not fetch AI suggestions at this time."] });
+      onTripAdded(newTrip, { suggestions: ["Could not fetch AI suggestions at this time."] });
     } finally {
       setIsSubmitting(false);
     }
@@ -390,11 +374,11 @@ export function TripForm({ onTripAdded, isSubmitting, setIsSubmitting, isProfile
             />
           </CardContent>
           <CardFooter>
-            <Button type="submit" className="w-full" disabled={isSubmitting || isProfileLoading}>
-              {isSubmitting || isProfileLoading ? (
+            <Button type="submit" className="w-full" disabled={isSubmitting}>
+              {isSubmitting ? (
                 <>
                   <Loader2 className="mr-2 h-4 w-4 animate-spin" />
-                  {isProfileLoading ? 'Loading Profile...' : 'Analyzing...'}
+                  Analyzing...
                 </>
               ) : (
                  <>

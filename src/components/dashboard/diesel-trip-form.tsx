@@ -5,8 +5,6 @@ import { zodResolver } from "@hookform/resolvers/zod";
 import { useForm } from "react-hook-form";
 import type * as z from "zod";
 import { format } from "date-fns";
-import { collection, Timestamp } from "firebase/firestore";
-import { useFirestore, useUser, addDocumentNonBlocking } from "@/firebase";
 
 import { Button } from "@/components/ui/button";
 import {
@@ -40,16 +38,13 @@ import { useToast } from "@/hooks/use-toast";
 import { EV_ENERGY_CONSUMPTION } from "@/lib/constants";
 
 type DieselTripFormProps = {
-  onTripAdded: (suggestions: AISuggestions) => void;
+  onTripAdded: (newTrip: TripWithEmissions, suggestions: AISuggestions) => void;
   isSubmitting: boolean;
   setIsSubmitting: (isSubmitting: boolean) => void;
-  isProfileLoading: boolean;
 };
 
-export function DieselTripForm({ onTripAdded, isSubmitting, setIsSubmitting, isProfileLoading }: DieselTripFormProps) {
+export function DieselTripForm({ onTripAdded, isSubmitting, setIsSubmitting }: DieselTripFormProps) {
   const { toast } = useToast();
-  const firestore = useFirestore();
-  const { user, profile } = useUser();
 
   const form = useForm<z.infer<typeof dieselFormSchema>>({
     resolver: zodResolver(dieselFormSchema),
@@ -61,14 +56,6 @@ export function DieselTripForm({ onTripAdded, isSubmitting, setIsSubmitting, isP
   });
 
   async function onSubmit(values: z.infer<typeof dieselFormSchema>) {
-    if (!user || !profile) {
-      toast({
-        variant: "destructive",
-        title: "Profile Not Ready",
-        description: "Your profile is still loading. Please wait a moment and try again.",
-      });
-      return;
-    }
     setIsSubmitting(true);
 
     const distanceNum = parseFloat(values.distanceDriven as any);
@@ -89,15 +76,16 @@ export function DieselTripForm({ onTripAdded, isSubmitting, setIsSubmitting, isP
         'EV',
         EV_ENERGY_CONSUMPTION
       ),
-      userId: user.uid,
-      clientId: profile.clientId,
+      userId: 'local-user', // Placeholder
+      clientId: 'local-client', // placeholder
       tripDate: values.tripDate, // Keep as JS Date for now
     };
-    
-    // Save trip to Firestore in the nested subcollection
-    const tripsColRef = collection(firestore, `clients/${profile.clientId}/users/${user.uid}/trips`);
-    addDocumentNonBlocking<Omit<TripWithEmissions, 'id'>>(tripsColRef, tripData);
 
+    const newTrip: TripWithEmissions = {
+      ...tripData,
+      id: `trip-${new Date().getTime()}`
+    }
+    
 
     // Show immediate feedback
     toast({
@@ -115,13 +103,12 @@ export function DieselTripForm({ onTripAdded, isSubmitting, setIsSubmitting, isP
             tripDate: values.tripDate,
         };
         const aiSuggestions = await getAISuggestions(aiInput);
-        onTripAdded(aiSuggestions); // Update suggestions UI
+        onTripAdded(newTrip, aiSuggestions); // Update UI
     } catch (error) {
         console.error("AI suggestion error:", error);
-        // Optionally update UI to show that suggestions failed
-        onTripAdded({ suggestions: ["Could not fetch AI suggestions at this time."] });
+        onTripAdded(newTrip, { suggestions: ["Could not fetch AI suggestions at this time."] });
     } finally {
-        setIsSubmitting(false); // UI is now interactive again
+        setIsSubmitting(false);
     }
   }
 
@@ -208,11 +195,11 @@ export function DieselTripForm({ onTripAdded, isSubmitting, setIsSubmitting, isP
             />
           </CardContent>
           <CardFooter>
-            <Button type="submit" className="w-full" disabled={isSubmitting || isProfileLoading}>
-              {isSubmitting || isProfileLoading ? (
+            <Button type="submit" className="w-full" disabled={isSubmitting}>
+              {isSubmitting ? (
                 <>
                   <Loader2 className="mr-2 h-4 w-4 animate-spin" />
-                  {isProfileLoading ? 'Loading Profile...' : 'Analyzing...'}
+                  Analyzing...
                 </>
               ) : (
                  <>
