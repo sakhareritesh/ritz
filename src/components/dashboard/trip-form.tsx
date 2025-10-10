@@ -156,11 +156,11 @@ export function TripForm({ onTripAdded, isSubmitting, setIsSubmitting }: TripFor
       evModel: values.evModel,
       energyConsumption: values.energyConsumption,
       batteryUsed: batteryUsedNum,
-      createdAt: serverTimestamp(),
     };
 
     const newTripForUI: TripWithEmissions = {
       ...tripDataForDb,
+      createdAt: new Date(), // Use JS date for optimistic
       id: `temp-${new Date().getTime()}`,
       emissions: calculateEmissions(distanceNum, 'EV', values.energyConsumption),
       comparisonEmissions: calculateEmissions(distanceNum, 'Diesel'),
@@ -198,9 +198,11 @@ export function TripForm({ onTripAdded, isSubmitting, setIsSubmitting }: TripFor
     try {
       if (!firestore) throw new Error("Firestore is not available");
       
+      const dbPayload = { ...tripDataForDb, createdAt: serverTimestamp() };
+
       const [aiSuggestions, _] = await Promise.all([
           aiSuggestionsPromise,
-          addDoc(collection(firestore, 'clients', profile.clientId, 'users', user.uid, 'trips'), tripDataForDb)
+          addDoc(collection(firestore, 'clients', profile.clientId, 'users', user.uid, 'trips'), dbPayload)
       ]);
       
       // Update UI again with suggestions

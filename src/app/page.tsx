@@ -25,7 +25,7 @@ function EVTrackerPage() {
     if (!user || !profile?.clientId) return null;
     return query(
         collection(firestore, 'clients', profile.clientId, 'users', user.uid, 'trips'),
-        orderBy('createdAt', 'desc')
+        orderBy('tripDate', 'desc')
     );
   }, [firestore, user, profile]);
 
@@ -43,8 +43,9 @@ function EVTrackerPage() {
     const fetchedTripIds = new Set(fetchedTrips.map(t => t.id));
     // Filter out any local trips that have been replaced by a fetched one.
     const uniqueLocalTrips = localTrips.filter(localTrip => {
-      // Keep optimistic trips that don't have a final ID from firestore yet
-      return localTrip.id.startsWith('temp-') && !fetchedTripIds.has(localTrip.id);
+      // An optimistic trip won't have a real ID from firestore yet
+      // so we keep it if it's not in the fetched list.
+      return !fetchedTripIds.has(localTrip.id);
     });
     // Combine the unique local trips and the fetched trips
     return [...uniqueLocalTrips, ...fetchedTrips] as TripWithEmissions[];
