@@ -14,7 +14,7 @@ import { Separator } from "@/components/ui/separator";
 import { AuthGuard } from "@/components/auth-guard";
 import { useUser } from "@/firebase";
 import { useCollection, useMemoFirebase } from "@/firebase/firestore/use-collection";
-import { collection, query, orderBy } from "firebase/firestore";
+import { collection, query, orderBy, Timestamp } from "firebase/firestore";
 import { useFirestore } from "@/firebase";
 
 function EVTrackerPage() {
@@ -34,24 +34,32 @@ function EVTrackerPage() {
   const [localTrips, setLocalTrips] = useState<TripWithEmissions[]>([]);
 
   const allTrips = useMemo(() => {
-    if (!fetchedTrips) {
-      return localTrips;
+    const combinedTrips = [...localTrips];
+    const localTripIds = new Set(localTrips.map(t => t.id));
+
+    if (fetchedTrips) {
+      fetchedTrips.forEach(fetchedTrip => {
+        // Add fetched trip only if no local trip with the same (temporary) ID exists
+        if (!localTripIds.has(fetchedTrip.id)) {
+            // Also, handle cases where a fetched trip might replace a temp one
+            // by checking for a more robust unique identifier if available.
+            // For now, simple ID check is used. Let's assume temp IDs are unique enough.
+            combinedTrips.push(fetchedTrip);
+        }
+      });
     }
-    // Create a Set of fetched trip IDs for quick lookups
-    const fetchedTripIds = new Set(fetchedTrips.map(t => t.id));
-    // Filter localTrips to only include trips that haven't been fetched yet
-    const uniqueLocalTrips = localTrips.filter(t => !fetchedTripIds.has(t.id));
-    return [...uniqueLocalTrips, ...fetchedTrips];
+    
+    // Sort all trips by date, handling both Date and Timestamp objects
+    return combinedTrips.sort((a, b) => {
+        const dateA = a.tripDate instanceof Timestamp ? a.tripDate.toDate() : new Date(a.tripDate);
+        const dateB = b.tripDate instanceof Timestamp ? b.tripDate.toDate() : new Date(b.tripDate);
+        return dateB.getTime() - dateA.getTime();
+    });
   }, [localTrips, fetchedTrips]);
   
   const evTrips = useMemo(() => {
       if (!allTrips) return [];
-      // Defensive check for allTrips before filtering
-      return allTrips.filter(t => t.vehicleType === 'EV').sort((a, b) => {
-        const dateA = (a.tripDate as any)?.toDate ? (a.tripDate as any).toDate() : new Date(a.tripDate);
-        const dateB = (b.tripDate as any)?.toDate ? (b.tripDate as any).toDate() : new Date(b.tripDate);
-        return dateB.getTime() - dateA.getTime();
-      })
+      return allTrips.filter(t => t.vehicleType === 'EV');
     }, [allTrips]);
 
   const [latestSuggestions, setLatestSuggestions] = useState<string[] | null>(null);
@@ -85,7 +93,7 @@ function EVTrackerPage() {
             />
           </div>
           <div className="flex flex-col gap-8 lg:col-span-3">
-            <TripAnalysisCard trip={latestTrip} isLoading={isSubmitting || (isLoadingTrips && !fetchedTrips)} />
+            <TripAnalysisCard trip={latestTrip} isLoading={isSubmitting || (isLoadingTrips && !latestTrip)} />
             <AiSuggestions suggestions={latestSuggestions} isLoading={isSubmitting} />
           </div>
         </div>

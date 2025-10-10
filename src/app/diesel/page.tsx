@@ -14,7 +14,7 @@ import { Separator } from "@/components/ui/separator";
 import { AuthGuard } from "@/components/auth-guard";
 import { useUser } from "@/firebase";
 import { useCollection, useMemoFirebase } from "@/firebase/firestore/use-collection";
-import { collection, query, orderBy } from "firebase/firestore";
+import { collection, query, orderBy, Timestamp } from "firebase/firestore";
 import { useFirestore } from "@/firebase";
 
 function DieselTrackerPage() {
@@ -33,21 +33,27 @@ function DieselTrackerPage() {
   const [localTrips, setLocalTrips] = useState<TripWithEmissions[]>([]);
 
   const allTrips = useMemo(() => {
-    if (!fetchedTrips) {
-      return localTrips;
+    const combinedTrips = [...localTrips];
+    const localTripIds = new Set(localTrips.map(t => t.id));
+
+    if (fetchedTrips) {
+      fetchedTrips.forEach(fetchedTrip => {
+        if (!localTripIds.has(fetchedTrip.id)) {
+            combinedTrips.push(fetchedTrip);
+        }
+      });
     }
-    const fetchedTripIds = new Set(fetchedTrips.map(t => t.id));
-    const uniqueLocalTrips = localTrips.filter(t => !fetchedTripIds.has(t.id));
-    return [...uniqueLocalTrips, ...fetchedTrips];
+
+    return combinedTrips.sort((a, b) => {
+        const dateA = a.tripDate instanceof Timestamp ? a.tripDate.toDate() : new Date(a.tripDate);
+        const dateB = b.tripDate instanceof Timestamp ? b.tripDate.toDate() : new Date(b.tripDate);
+        return dateB.getTime() - dateA.getTime();
+    });
   }, [localTrips, fetchedTrips]);
   
   const dieselTrips = useMemo(() => {
     if (!allTrips) return [];
-    return allTrips.filter((t: TripWithEmissions) => t.vehicleType === 'Diesel').sort((a, b) => {
-      const dateA = (a.tripDate as any)?.toDate ? (a.tripDate as any).toDate() : new Date(a.tripDate);
-      const dateB = (b.tripDate as any)?.toDate ? (b.tripDate as any).toDate() : new Date(b.tripDate);
-      return dateB.getTime() - dateA.getTime();
-    })
+    return allTrips.filter((t: TripWithEmissions) => t.vehicleType === 'Diesel');
   }, [allTrips]);
 
   const [latestSuggestions, setLatestSuggestions] = useState<string[] | null>(null);
@@ -80,7 +86,7 @@ function DieselTrackerPage() {
             />
           </div>
           <div className="flex flex-col gap-8 lg:col-span-3">
-            <TripAnalysisCard trip={latestTrip} isLoading={isSubmitting || (isLoadingTrips && !fetchedTrips)} />
+            <TripAnalysisCard trip={latestTrip} isLoading={isSubmitting || (isLoadingTrips && !latestTrip)} />
             <AiSuggestions suggestions={latestSuggestions} isLoading={isSubmitting} />
           </div>
         </div>

@@ -17,7 +17,8 @@ function AnalyzerPage() {
       setLocalTrips(prevTrips => {
         const existingIds = new Set(prevTrips.map(t => t.id));
         const uniqueNewTrips = newTrips.filter(t => !existingIds.has(t.id));
-        return [...prevTrips, ...uniqueNewTrips];
+        // Prepend new trips to show them at the top of any reports
+        return [...uniqueNewTrips, ...prevTrips];
       });
   };
 
