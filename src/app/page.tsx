@@ -86,9 +86,9 @@ function EVTrackerPage() {
           </div>
         </div>
         <Separator />
-        <SavingsOverview trips={allTrips ?? []} />
+        <SavingsOverview trips={allTrips} />
       </main>
-      <AppFooter trips={allTrips ?? []} />
+      <AppFooter trips={allTrips} />
     </div>
   );
 }
