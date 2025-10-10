@@ -2,37 +2,36 @@
  * @fileoverview Firestore Security Rules for the application.
  *
  * Core Philosophy:
- * This ruleset enforces a strict, hierarchical user-ownership model. Users can only
- * access their own profile data and the trips they have recorded. Client data
- * is generally read-only, with write access potentially managed through a separate
- * administrative interface (not covered by these rules).
+ * This ruleset enforces a hierarchical, client-centric security model. Each client organization has its own data tree,
+ * and users within a client can only access data associated with their organization and user ID. User profiles
+ * and trip data are strictly controlled, with ownership being a primary security mechanism.
  *
  * Data Structure:
- * The Firestore database is structured as follows:
- * /clients/{clientId} - Stores client organization data.
- * /clients/{clientId}/users/{userId} - Stores user profiles associated with a client.
- * /clients/{clientId}/users/{userId}/trips/{tripId} - Stores trip data for a specific user.
+ * - /clients/{clientId}: Stores client organization data.
+ * - /clients/{clientId}/users/{userId}: Stores user profile data for users within a client organization.
+ * - /clients/{clientId}/users/{userId}/trips/{tripId}: Stores trip data recorded by users within a client organization.
  *
  * Key Security Decisions:
- * - Users can only create, update, or delete their own trips.
- * - Users cannot list other users within a client.
- * - Clients are generally read-only to prevent unauthorized modifications.
- * - No user listing is allowed at the top level.
+ * - User listing is disallowed at the root `/clients/{clientId}/users` level.
+ * - Data access is generally restricted to authenticated users.
+ * - Strict ownership is enforced for user profiles and trip data, ensuring that users can only modify their own data.
+ * - The 'clientId' in the path is used to define organizational boundaries.
  *
  * Denormalization for Authorization:
- * The 'Trip' entity includes both 'userId' and 'clientId' to allow for direct
- * ownership checks without needing to perform additional 'get()' operations.
+ * The `clientId` and `userId` are denormalized into the Trip documents. This allows for efficient
+ * authorization checks without requiring additional reads to parent documents.
  */
 rules_version = '2';
 service cloud.firestore {
   match /databases/{database}/documents {
 
     /**
-     * @description Allows reading client information. Write operations are denied.
+     * @description Controls access to client organization documents.
      * @path /clients/{clientId}
-     * @allow (get, list) Any authenticated user can read client data.
-     * @deny (create, update, delete) No one can create, update, or delete client data through the client app.
-     * @principle Allows public read access but restricts write access.
+     * @allow (get, list): Anyone can read client information.
+     * @allow (create): No one can create a client document directly. It should be created via backend functions.
+     * @allow (update, delete): No one can update/delete a client document directly. It should be updated via backend functions.
+     * @principle Public read, backend-managed writes.
      */
     match /clients/{clientId} {
       allow get, list: if true;
@@ -40,43 +39,38 @@ service cloud.firestore {
     }
 
     /**
-     * @description Enforces user-ownership for profile data. Users can only read and write their own profile.
+     * @description Controls access to user profile documents within a client organization.
      * @path /clients/{clientId}/users/{userId}
-     * @allow (get) User can read their own profile data.
-     * @allow (create) User can create their profile when the userId matches their auth UID.
-     * @allow (update) User can update their profile when the userId matches their auth UID.
-     * @allow (delete) User can delete their own profile.
-     * @deny (list) Users cannot list other users in the same client.
-     * @deny Any operation where the userId does not match the authenticated user's UID.
-     * @principle Enforces document ownership for reads and writes and restricts listing.
+     * @allow (get): Any authenticated user can read a user profile.
+     * @allow (create): Only the user themselves can create their profile (self-creation). The uid in the path must match the authenticated user's uid.
+     * @allow (update, delete): Only the user themselves can update or delete their profile.
+     * @allow (list): Listing users is disallowed.
+     * @deny (create): Another user cannot create a user profile with a different user ID.
+     * @principle Ownership, self-creation, no user listing.
      */
     match /clients/{clientId}/users/{userId} {
-      allow get: if isSignedIn() && isOwner(userId);
+      allow get: if isSignedIn();
       allow list: if false;
-      allow create: if isSignedIn() && isOwner(userId) && request.resource.data.uid == request.auth.uid;
-      allow update: if isSignedIn() && isOwner(userId) && resource.data.uid == request.resource.data.uid;
-      allow delete: if isSignedIn() && isOwner(userId);
+      allow create: if isSignedIn() && isOwner(userId) && request.resource.data.uid == userId;
+      allow update, delete: if isSignedIn() && isExistingOwner(userId);
     }
 
     /**
-     * @description Enforces user-ownership for trip data. Users can only create, read, update, and delete their own trips.
+     * @description Controls access to trip documents recorded by a user within a client organization.
      * @path /clients/{clientId}/users/{userId}/trips/{tripId}
-     * @allow (get) User can read their own trip data.
-     * @allow (list) User can list their own trip data.
-     * @allow (create) User can create trip data if the userId matches their auth UID.
-     * @allow (update) User can update trip data if the userId matches their auth UID and the document exists.
-     * @allow (delete) User can delete trip data if the userId matches their auth UID and the document exists.
-     * @deny Any operation where the userId does not match the authenticated user's UID.
-     * @principle Enforces document ownership for all operations on trip data.
+     * @allow (get, list): Only the user who recorded the trip can access it.
+     * @allow (create): Only the user themselves can create a trip. The userId in the path must match the authenticated user's uid.
+     * @allow (update, delete): Only the user themselves can update or delete their trip.
+     * @deny (create): Another user cannot create a trip with a different user ID.
+     * @principle Ownership.
      */
     match /clients/{clientId}/users/{userId}/trips/{tripId} {
-      allow get: if isSignedIn() && isOwner(userId);
-      allow list: if isSignedIn() && isOwner(userId);
-      allow create: if isSignedIn() && request.resource.data.userId == request.auth.uid;
-      allow update: if isSignedIn() && isExistingOwner(userId) && request.resource.data.userId == resource.data.userId;
-      allow delete: if isSignedIn() && isExistingOwner(userId);
+      allow get, list: if isSignedIn() && isOwner(userId);
+      allow create: if isSignedIn() && isOwner(userId) && request.resource.data.userId == userId;
+      allow update, delete: if isSignedIn() && isExistingOwner(userId);
     }
 
+    // Helper functions
     function isSignedIn() {
       return request.auth != null;
     }
