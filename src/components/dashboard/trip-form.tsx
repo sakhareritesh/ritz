@@ -133,18 +133,20 @@ export function TripForm({ onTripAdded, isSubmitting, setIsSubmitting, isProfile
 
 
   async function onSubmit(values: z.infer<typeof evFormSchema>) {
+    // The button's disabled state (isSubmitting || isProfileLoading)
+    // is the gatekeeper. By the time this function is called, profile is loaded.
     if (!user || !profile) {
-      // This case should not be hit if the button is correctly disabled,
-      // but it's a safeguard.
+      // This is a safeguard for an unexpected state, but shouldn't be hit
+      // in the normal user flow.
+      console.error("Form submitted without user or profile.");
       toast({
         variant: 'destructive',
-        title: 'Authentication Error',
-        description:
-          'Your profile is still loading or you are not logged in. Please wait a moment and try again.',
+        title: 'Error',
+        description: 'Could not submit form. User not fully authenticated.',
       });
-      setIsSubmitting(false);
       return;
     }
+    
     setIsSubmitting(true);
 
     const distanceNum = parseFloat(values.distanceDriven as any);
