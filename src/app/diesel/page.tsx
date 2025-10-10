@@ -31,48 +31,50 @@ function DieselTrackerPage() {
 
   const { data: fetchedTrips, isLoading: isLoadingTrips } = useCollection<TripWithEmissions>(tripsQuery);
   const [localTrips, setLocalTrips] = useState<TripWithEmissions[]>([]);
+  const [latestAnalyzedTrip, setLatestAnalyzedTrip] = useState<TripWithEmissions | null>(null);
 
   const allTrips = useMemo(() => {
     const combined = [...localTrips];
 
     if (fetchedTrips) {
         fetchedTrips.forEach(ft => {
-            const matchingLocalTrip = localTrips.find(lt =>
+            const matchingLocalTrip = combined.find(lt =>
                 lt.id.startsWith('temp-') &&
                 ft.routeName === lt.routeName &&
                 ft.distanceDriven === lt.distanceDriven &&
                 (lt.createdAt as Date).getTime() === (ft.createdAt as Timestamp)?.toDate().getTime()
             );
 
-            if (!matchingLocalTrip) {
+            if (matchingLocalTrip) {
+                // Replace local trip with fetched trip
+                Object.assign(matchingLocalTrip, ft);
+            } else if (!combined.some(trip => trip.id === ft.id)) {
                 combined.push(ft);
             }
         });
     }
 
-    return combined.sort((a, b) => {
+    return combined.filter((trip, index, self) =>
+        index === self.findIndex((t) => (
+            t.id === trip.id
+        ))
+    ).sort((a, b) => {
         const dateA = a.createdAt instanceof Timestamp ? a.createdAt.toDate() : a.createdAt;
         const dateB = b.createdAt instanceof Timestamp ? b.createdAt.toDate() : b.createdAt;
         return (dateB?.getTime() ?? 0) - (dateA?.getTime() ?? 0);
     });
   }, [localTrips, fetchedTrips]);
   
-  const dieselTrips = useMemo(() => {
-    if (!allTrips) return [];
-    return allTrips.filter((t: TripWithEmissions) => t.vehicleType === 'Diesel');
-  }, [allTrips]);
-
   const [latestSuggestions, setLatestSuggestions] = useState<string[] | null>(null);
   const [isSubmitting, setIsSubmitting] = useState(false);
 
   const handleTripAdded = (newTrip: TripWithEmissions, suggestions: AISuggestions) => {
     setLocalTrips(prevTrips => [newTrip, ...prevTrips]);
+    setLatestAnalyzedTrip(newTrip);
     if (suggestions.suggestions.length > 0) {
       setLatestSuggestions(suggestions.suggestions);
     }
   };
-
-  const latestTrip = dieselTrips.length > 0 ? dieselTrips[0] : null;
 
   return (
     <div className="flex min-h-screen w-full flex-col">
@@ -92,7 +94,7 @@ function DieselTrackerPage() {
             />
           </div>
           <div className="flex flex-col gap-8 lg:col-span-3">
-            <TripAnalysisCard trip={latestTrip} isLoading={isSubmitting || (isLoadingTrips && !latestTrip)} />
+            <TripAnalysisCard trip={latestAnalyzedTrip} isLoading={isSubmitting} />
             <AiSuggestions suggestions={latestSuggestions} isLoading={isSubmitting} />
           </div>
         </div>
