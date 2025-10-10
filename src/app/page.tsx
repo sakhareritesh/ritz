@@ -21,6 +21,7 @@ function EVTrackerPage() {
   const { user, profile } = useUser();
   const firestore = useFirestore();
 
+  // State for trips coming from the database
   const tripsQuery = useMemoFirebase(() => {
     if (!user || !profile?.clientId) return null;
     return query(
@@ -28,51 +29,58 @@ function EVTrackerPage() {
         orderBy('createdAt', 'desc')
     );
   }, [firestore, user, profile]);
-
   const { data: fetchedTrips, isLoading: isLoadingTrips } = useCollection<TripWithEmissions>(tripsQuery);
-  
+
+  // State for trips optimistically added to the UI
   const [localTrips, setLocalTrips] = useState<TripWithEmissions[]>([]);
+  
+  // State for the single, most-recently-analyzed trip. Resets on refresh.
   const [latestAnalyzedTrip, setLatestAnalyzedTrip] = useState<TripWithEmissions | null>(null);
-
-  const allTrips = useMemo(() => {
-    const combined = [...localTrips];
-    const localIds = new Set(localTrips.map(t => t.id));
-
-    if (fetchedTrips) {
-        fetchedTrips.forEach(ft => {
-            const matchingLocalTrip = combined.find(lt =>
-                lt.id.startsWith('temp-') &&
-                ft.routeName === lt.routeName &&
-                ft.distanceDriven === lt.distanceDriven &&
-                (lt.createdAt as Date).getTime() === (ft.createdAt as Timestamp)?.toDate().getTime()
-            );
-
-            if (matchingLocalTrip) {
-                // Replace local trip with fetched trip
-                Object.assign(matchingLocalTrip, ft);
-            } else if (!combined.some(trip => trip.id === ft.id)) {
-                combined.push(ft);
-            }
-        });
-    }
-    
-    return combined.filter((trip, index, self) =>
-        index === self.findIndex((t) => (
-            t.id === trip.id
-        ))
-    ).sort((a, b) => {
-        const dateA = a.createdAt instanceof Timestamp ? a.createdAt.toDate() : a.createdAt;
-        const dateB = b.createdAt instanceof Timestamp ? b.createdAt.toDate() : b.createdAt;
-        return (dateB?.getTime() ?? 0) - (dateA?.getTime() ?? 0);
-    });
-  }, [localTrips, fetchedTrips]);
   
   const [latestSuggestions, setLatestSuggestions] = useState<string[] | null>(null);
   const [isSubmitting, setIsSubmitting] = useState(false);
 
+  // Combine fetched and local trips, ensuring no duplicates
+  const allTrips = useMemo(() => {
+    const combinedTrips = [...localTrips];
+    const localTripIds = new Set(localTrips.map(t => t.id));
+
+    if (fetchedTrips) {
+      fetchedTrips.forEach(fetchedTrip => {
+        // Find if a local optimistic trip corresponds to this fetched trip
+        const matchingLocalIndex = combinedTrips.findIndex(localTrip => 
+            localTrip.id.startsWith('temp-') &&
+            localTrip.routeName === fetchedTrip.routeName &&
+            localTrip.distanceDriven === fetchedTrip.distanceDriven &&
+            (localTrip.createdAt as Date).getTime() === (fetchedTrip.createdAt as Timestamp)?.toDate().getTime()
+        );
+
+        if (matchingLocalIndex > -1) {
+            // If it matches, replace the local one with the permanent one from DB
+            combinedTrips[matchingLocalIndex] = fetchedTrip;
+        } else if (!localTripIds.has(fetchedTrip.id)) {
+            // Otherwise, if it's not a duplicate of any existing local trip, add it
+            combinedTrips.push(fetchedTrip);
+        }
+      });
+    }
+    
+    // Sort all trips by date
+    return combinedTrips.sort((a, b) => {
+        const dateA = a.createdAt instanceof Timestamp ? a.createdAt.toDate() : a.createdAt as Date;
+        const dateB = b.createdAt instanceof Timestamp ? b.createdAt.toDate() : b.createdAt as Date;
+        return dateB.getTime() - dateA.getTime();
+    });
+  }, [localTrips, fetchedTrips]);
+
   const handleTripAdded = (newTrip: TripWithEmissions, suggestions: AISuggestions) => {
-    setLocalTrips(prevTrips => [newTrip, ...prevTrips]);
+    // This updates the "Latest Trip Analysis" card immediately.
     setLatestAnalyzedTrip(newTrip);
+    
+    // Add the new trip to the local list for "Overall Performance"
+    setLocalTrips(prevTrips => [newTrip, ...prevTrips]);
+    
+    // Update AI suggestions
     if (suggestions.suggestions.length > 0) {
       setLatestSuggestions(suggestions.suggestions);
     }
