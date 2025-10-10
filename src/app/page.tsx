@@ -17,11 +17,13 @@ import { AuthGuard } from "@/components/auth-guard";
 
 function EVTrackerPage() {
   const firestore = useFirestore();
-  const { user, profile } = useUser();
+  const { user, profile, isProfileLoading } = useUser();
 
   const tripsQuery = useMemoFirebase(
     () => {
-      if (!profile) return null;
+      // Wait until the profile is loaded and exists before creating a query.
+      if (isProfileLoading || !profile) return null;
+
       if (profile.role === 'admin') {
         // Admins see all trips
         return query(
@@ -36,7 +38,7 @@ function EVTrackerPage() {
         orderBy("tripDate", "desc")
       );
     },
-    [firestore, profile]
+    [firestore, profile, isProfileLoading] // Add isProfileLoading to dependencies
   );
 
   const { data: trips, isLoading: areTripsLoading } = useCollection<TripWithEmissions>(tripsQuery);
