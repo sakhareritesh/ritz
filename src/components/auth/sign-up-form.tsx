@@ -15,7 +15,7 @@ import {
 import { Input } from '@/components/ui/input';
 import { Button } from '@/components/ui/button';
 import { useToast } from '@/hooks/use-toast';
-import { Loader2 } from 'lucide-react';
+import { Loader2, ArrowRight } from 'lucide-react';
 import { signUpAndCreateProfile } from '@/lib/actions';
 import { useRouter, useSearchParams } from 'next/navigation';
 
@@ -143,8 +143,12 @@ export function SignUpForm() {
           )}
         />
         <Button type="submit" className="w-full" disabled={isSubmitting}>
-          {isSubmitting && <Loader2 className="mr-2 animate-spin" />}
-          Create Account
+           {isSubmitting ? (
+            <Loader2 className="mr-2 animate-spin" />
+           ) : (
+            <ArrowRight className="mr-2" />
+          )}
+          Sign Up
         </Button>
       </form>
     </Form>

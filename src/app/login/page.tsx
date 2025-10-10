@@ -1,4 +1,3 @@
-
 import { WelyftLogoIcon } from "@/components/welyft-logo";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { SignInForm } from "@/components/auth/sign-in-form";
@@ -14,19 +13,19 @@ import { Suspense } from "react";
 
 export default function LoginPage() {
   return (
-    <main className="flex min-h-screen flex-col items-center justify-center bg-secondary p-4">
-      <div className="flex flex-col items-center gap-6">
-        <WelyftLogoIcon className="h-20 w-40" />
-        <Suspense fallback={<div>Loading...</div>}>
-          <Tabs defaultValue="sign-in" className="w-full max-w-md">
+    <main className="flex min-h-screen flex-col items-center justify-center bg-background p-4">
+      <div className="flex w-full max-w-sm flex-col items-center gap-8">
+        <WelyftLogoIcon className="h-10 w-auto" />
+        <Suspense fallback={<div className="h-[480px] w-full" />}>
+          <Tabs defaultValue="sign-in" className="w-full">
             <TabsList className="grid w-full grid-cols-2">
               <TabsTrigger value="sign-in">Sign In</TabsTrigger>
               <TabsTrigger value="sign-up">Sign Up</TabsTrigger>
             </TabsList>
             <TabsContent value="sign-in">
-              <Card>
-                <CardHeader>
-                  <CardTitle className="font-headline">Welcome Back</CardTitle>
+              <Card className="border-none shadow-none">
+                <CardHeader className="text-left">
+                  <CardTitle className="font-headline text-2xl font-bold">Welcome back</CardTitle>
                   <CardDescription>
                     Enter your credentials to access your dashboard.
                   </CardDescription>
@@ -37,11 +36,11 @@ export default function LoginPage() {
               </Card>
             </TabsContent>
             <TabsContent value="sign-up">
-              <Card>
-                <CardHeader>
-                  <CardTitle className="font-headline">Create an Account</CardTitle>
+              <Card className="border-none shadow-none">
+                <CardHeader className="text-left">
+                  <CardTitle className="font-headline text-2xl font-bold">Create an Account</CardTitle>
                   <CardDescription>
-                    Join and start tracking your fleet's emissions today.
+                    Join and start tracking your fleet&apos;s emissions today.
                   </CardDescription>
                 </CardHeader>
                 <CardContent>
@@ -51,6 +50,9 @@ export default function LoginPage() {
             </TabsContent>
           </Tabs>
         </Suspense>
+         <p className="text-center text-sm text-muted-foreground">
+            Your journey to sustainability starts here.
+        </p>
       </div>
     </main>
   );
