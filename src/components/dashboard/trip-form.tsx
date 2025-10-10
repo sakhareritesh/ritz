@@ -136,8 +136,9 @@ export function TripForm({ onTripAdded, isSubmitting, setIsSubmitting }: TripFor
         toast({
             variant: "destructive",
             title: "Authentication Error",
-            description: "You must be logged in to add a trip.",
+            description: "Your profile is still loading or you are not logged in. Please wait a moment and try again.",
         });
+        setIsSubmitting(false);
         return;
     }
     setIsSubmitting(true);
@@ -408,3 +409,5 @@ export function TripForm({ onTripAdded, isSubmitting, setIsSubmitting }: TripFor
     </Card>
   );
 }
+
+    
