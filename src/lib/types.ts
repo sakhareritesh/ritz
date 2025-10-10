@@ -33,6 +33,7 @@ export const tripSchemaFirestore = z.intersection(
     z.object({
         id: z.string().optional(), // ID is added later
         userId: z.string(),
+        clientId: z.string(), // Added clientId
         vehicleType: vehicleTypeEnum,
         tripDate: tripDateSchema, // To handle Firestore Timestamps
         routeName: z.string(),
@@ -63,3 +64,22 @@ export type TripWithEmissions = Trip & {
 export type AISuggestions = {
   suggestions: string[];
 };
+
+
+// New Client and User types
+export const userRoleSchema = z.enum(["admin", "user"]);
+export type UserRole = z.infer<typeof userRoleSchema>;
+
+export const clientSchema = z.object({
+  id: z.string(),
+  name: z.string().min(2, { message: "Client name must be at least 2 characters." }),
+});
+export type Client = z.infer<typeof clientSchema>;
+
+export const userProfileSchema = z.object({
+  uid: z.string(),
+  email: z.string().email(),
+  role: userRoleSchema,
+  clientId: z.string(),
+});
+export type UserProfile = z.infer<typeof userProfileSchema>;

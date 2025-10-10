@@ -1,7 +1,7 @@
 
 "use client";
 
-import { Truck, LogOut, FileUp, Leaf, Menu } from "lucide-react";
+import { Truck, LogOut, FileUp, Leaf, Menu, Shield } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import Link from "next/link";
 import { usePathname } from 'next/navigation';
@@ -26,7 +26,7 @@ import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 export function Header() {
   const pathname = usePathname();
   const auth = useAuth();
-  const { user } = useUser();
+  const { user, profile } = useUser();
 
   const getInitials = (email: string | null | undefined) => {
     if (!email) return "U";
@@ -53,13 +53,21 @@ export function Header() {
           Analyzer
         </Link>
       </Button>
+      {profile?.role === 'admin' && (
+        <Button asChild variant={pathname === '/admin/clients' ? 'secondary' : 'ghost'} className="justify-start">
+            <Link href="/admin/clients">
+                <Shield className="mr-2 h-4 w-4"/>
+                Admin
+            </Link>
+        </Button>
+      )}
     </>
   );
 
   return (
     <header className="sticky top-0 z-30 flex h-20 items-center gap-4 border-b bg-background/80 px-4 backdrop-blur-sm md:px-6 justify-between">
       <Link href="/" className="flex items-center gap-2">
-        <WelyftLogoIcon className="h-12 w-28 md:h-24 md:w-24" />
+        <WelyftLogoIcon className="h-16 w-32 md:h-24 md:w-24" />
       </Link>
       
       <div className="flex items-center gap-4">
@@ -107,7 +115,7 @@ export function Header() {
             </SheetTrigger>
             <SheetContent side="left">
                 <Link href="/" className="flex items-center gap-2 mb-8">
-                    <WelyftLogoIcon className="h-12 w-28" />
+                    <WelyftLogoIcon className="h-16 w-32" />
                 </Link>
               <nav className="grid gap-4 text-lg font-medium">
                 {navLinks}

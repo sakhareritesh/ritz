@@ -48,7 +48,7 @@ type DieselTripFormProps = {
 export function DieselTripForm({ onTripAdded, isSubmitting, setIsSubmitting }: DieselTripFormProps) {
   const { toast } = useToast();
   const firestore = useFirestore();
-  const { user } = useUser();
+  const { user, profile } = useUser();
 
   const form = useForm<z.infer<typeof dieselFormSchema>>({
     resolver: zodResolver(dieselFormSchema),
@@ -60,7 +60,7 @@ export function DieselTripForm({ onTripAdded, isSubmitting, setIsSubmitting }: D
   });
 
   async function onSubmit(values: z.infer<typeof dieselFormSchema>) {
-    if (!user) {
+    if (!user || !profile) {
       toast({
         variant: "destructive",
         title: "Authentication Error",
@@ -89,11 +89,12 @@ export function DieselTripForm({ onTripAdded, isSubmitting, setIsSubmitting }: D
         EV_ENERGY_CONSUMPTION
       ),
       userId: user.uid,
+      clientId: profile.clientId,
       tripDate: values.tripDate, // Keep as JS Date for now
     };
     
     // 1. Save trip to Firestore non-blockingly and get the full trip object with ID
-    const tripsColRef = collection(firestore, `users/${user.uid}/trips`);
+    const tripsColRef = collection(firestore, `trips`);
     addDocumentNonBlocking<Omit<TripWithEmissions, 'id'>>(tripsColRef, tripData);
 
 

@@ -1,13 +1,13 @@
 
 {
   "entities": {
-    "User": {
+    "UserProfile": {
       "$schema": "http://json-schema.org/draft-07/schema#",
-      "title": "User",
+      "title": "User Profile",
       "type": "object",
-      "description": "Represents a user of the EcoTrack Analyzer application.",
+      "description": "Represents a user's profile information.",
       "properties": {
-        "id": {
+        "uid": {
           "type": "string",
           "description": "Unique identifier for the user (matches Firebase Auth UID)."
         },
@@ -15,15 +15,41 @@
           "type": "string",
           "description": "Email address of the user.",
           "format": "email"
+        },
+        "clientId": {
+          "type": "string",
+          "description": "The ID of the client organization this user belongs to."
+        },
+        "role": {
+          "type": "string",
+          "enum": ["admin", "user"],
+          "description": "The role of the user within the application."
         }
       },
-      "required": ["id", "email"]
+      "required": ["uid", "email", "clientId", "role"]
+    },
+    "Client": {
+      "$schema": "http://json-schema.org/draft-07/schema#",
+      "title": "Client",
+      "type": "object",
+      "description": "Represents a client organization.",
+      "properties": {
+        "id": {
+          "type": "string",
+          "description": "Unique identifier for the client organization."
+        },
+        "name": {
+          "type": "string",
+          "description": "The name of the client organization."
+        }
+      },
+      "required": ["id", "name"]
     },
     "Trip": {
       "$schema": "http://json-schema.org/draft-07/schema#",
       "title": "Trip",
       "type": "object",
-      "description": "Represents a single trip, either EV or Diesel, recorded by a user.",
+      "description": "Represents a single trip recorded by a user.",
       "properties": {
         "id": {
           "type": "string",
@@ -31,7 +57,11 @@
         },
         "userId": {
           "type": "string",
-          "description": "The UID of the user who owns this trip."
+          "description": "The UID of the user who recorded this trip."
+        },
+        "clientId": {
+          "type": "string",
+          "description": "The ID of the client organization this trip belongs to."
         },
         "vehicleType": {
           "type": "string",
@@ -61,7 +91,7 @@
         },
         "evModel": {
           "type": "string",
-          "description": "The model of the EV scooter (if vehicleType is 'EV')."
+          "description": "The model of the EV (if vehicleType is 'EV')."
         },
         "energyConsumption": {
           "type": "number",
@@ -75,6 +105,7 @@
       "required": [
         "id",
         "userId",
+        "clientId",
         "vehicleType",
         "tripDate",
         "distanceDriven",
@@ -92,24 +123,34 @@
       {
         "path": "/users/{userId}",
         "definition": {
-          "entityName": "User",
+          "entityName": "UserProfile",
           "schema": {
-            "$ref": "#/entities/User"
+            "$ref": "#/entities/UserProfile"
           },
-          "description": "Stores public profile data for each user. The document ID is the user's Firebase Auth UID."
+          "description": "Stores profile data for each user, including their role and client affiliation."
         }
       },
       {
-        "path": "/users/{userId}/trips/{tripId}",
+        "path": "/clients/{clientId}",
+        "definition": {
+          "entityName": "Client",
+          "schema": {
+            "$ref": "#/entities/Client"
+          },
+          "description": "Stores information about each client organization."
+        }
+      },
+      {
+        "path": "/trips/{tripId}",
         "definition": {
           "entityName": "Trip",
           "schema": {
             "$ref": "#/entities/Trip"
           },
-          "description": "Stores all trip data for a specific user, nested under their user document."
+          "description": "A top-level collection for all trips. Each trip document contains a clientId for data segregation and querying."
         }
       }
     ],
-    "reasoning": "The Firestore structure is user-centric, nesting all user-related data under a single top-level `/users` collection. Each user has a document identified by their Firebase Auth UID. All trips for that user are stored in a subcollection `/users/{userId}/trips`. This design ensures strong data ownership and simplifies security rules, as all data for a user is located under a predictable path. This allows for simple and effective path-based security rules where a user can only read/write to their own data subtree (`/users/{auth.uid}/...`). This is a scalable and secure way to manage user-specific data in Firestore."
+    "reasoning": "The structure is now multi-tenant. Users have a `clientId` in their profile. A top-level `/clients` collection manages organizations. The `/trips` collection is now at the top level, with each trip document containing a `clientId`. This allows for efficient, targeted queries based on a user's client affiliation and simplifies security rules. Admins can query across all clients, while regular users are restricted to their own client's data by rules enforcing `request.auth.token.clientId == resource.data.clientId`."
   }
 }

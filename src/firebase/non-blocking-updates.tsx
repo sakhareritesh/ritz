@@ -1,3 +1,4 @@
+
 'use client';
     
 import {
@@ -43,7 +44,7 @@ export function setDocumentNonBlocking(docRef: DocumentReference, data: any, opt
  * Does NOT await the write operation internally.
  * Returns the new document object with its ID.
  */
-export function addDocumentNonBlocking<T extends { tripDate: Date | Timestamp }>(colRef: CollectionReference, data: Omit<T, 'id'>): T & { id: string } {
+export function addDocumentNonBlocking<T extends { tripDate?: Date | Timestamp }>(colRef: CollectionReference, data: Omit<T, 'id'>): T & { id: string } {
   // 1. Create a reference to a new document with an auto-generated ID
   const newDocRef = doc(colRef);
   
@@ -53,11 +54,11 @@ export function addDocumentNonBlocking<T extends { tripDate: Date | Timestamp }>
     id: newDocRef.id,
   } as T & { id: string };
 
-  // 3. Prepare data for Firestore by ensuring tripDate is a Timestamp
-  const firestoreData = {
-    ...data,
-    tripDate: data.tripDate instanceof Date ? Timestamp.fromDate(data.tripDate) : data.tripDate,
-  };
+  // 3. Prepare data for Firestore by ensuring tripDate is a Timestamp if it exists
+  const firestoreData: any = { ...data };
+  if (data.tripDate && data.tripDate instanceof Date) {
+    firestoreData.tripDate = Timestamp.fromDate(data.tripDate);
+  }
 
 
   // 4. Initiate the write operation non-blockingly

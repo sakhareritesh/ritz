@@ -58,7 +58,7 @@ type TripFormProps = {
 export function TripForm({ onTripAdded, isSubmitting, setIsSubmitting }: TripFormProps) {
   const { toast } = useToast();
   const firestore = useFirestore();
-  const { user } = useUser();
+  const { user, profile } = useUser();
   const allEVModels = getAllEVModels();
 
   const form = useForm<z.infer<typeof evFormSchema>>({
@@ -132,7 +132,7 @@ export function TripForm({ onTripAdded, isSubmitting, setIsSubmitting }: TripFor
 
 
   async function onSubmit(values: z.infer<typeof evFormSchema>) {
-    if (!user) {
+    if (!user || !profile) {
         toast({
             variant: "destructive",
             title: "Authentication Error",
@@ -160,6 +160,7 @@ export function TripForm({ onTripAdded, isSubmitting, setIsSubmitting }: TripFor
     // Prepare trip data
     const tripData: Omit<TripWithEmissions, 'id' | 'emissions' | 'comparisonEmissions'> = {
       userId: user.uid,
+      clientId: profile.clientId,
       vehicleType: 'EV',
       tripDate: values.tripDate, // Keep as JS Date for now
       routeName: values.routeName,
@@ -177,7 +178,7 @@ export function TripForm({ onTripAdded, isSubmitting, setIsSubmitting }: TripFor
 
 
     // 1. Save trip to Firestore non-blockingly
-    const tripsColRef = collection(firestore, `users/${user.uid}/trips`);
+    const tripsColRef = collection(firestore, `trips`);
     addDocumentNonBlocking<Omit<TripWithEmissions, 'id'>>(tripsColRef, tripDataWithEmissions);
 
     // 2. Show immediate feedback and reset form

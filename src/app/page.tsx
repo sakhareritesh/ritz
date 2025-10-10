@@ -2,7 +2,7 @@
 "use client";
 
 import { useState, useMemo, useEffect } from "react";
-import { collection, query, orderBy } from "firebase/firestore";
+import { collection, query, where, orderBy } from "firebase/firestore";
 import { useFirestore, useUser, useCollection, useMemoFirebase } from "@/firebase";
 import type { TripWithEmissions, AISuggestions } from "@/lib/types";
 import { Header } from "@/components/dashboard/header";
@@ -17,17 +17,26 @@ import { AuthGuard } from "@/components/auth-guard";
 
 function EVTrackerPage() {
   const firestore = useFirestore();
-  const { user } = useUser();
+  const { user, profile } = useUser();
 
   const tripsQuery = useMemoFirebase(
-    () =>
-      user
-        ? query(
-            collection(firestore, `users/${user.uid}/trips`),
-            orderBy("tripDate", "desc")
-          )
-        : null,
-    [firestore, user]
+    () => {
+      if (!profile) return null;
+      if (profile.role === 'admin') {
+        // Admins see all trips
+        return query(
+          collection(firestore, 'trips'),
+          orderBy("tripDate", "desc")
+        );
+      }
+      // Regular users only see trips for their client
+      return query(
+        collection(firestore, 'trips'),
+        where("clientId", "==", profile.clientId),
+        orderBy("tripDate", "desc")
+      );
+    },
+    [firestore, profile]
   );
 
   const { data: trips, isLoading: areTripsLoading } = useCollection<TripWithEmissions>(tripsQuery);
