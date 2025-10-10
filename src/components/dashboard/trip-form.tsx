@@ -133,16 +133,11 @@ export function TripForm({ onTripAdded, isSubmitting, setIsSubmitting, isProfile
 
 
   async function onSubmit(values: z.infer<typeof evFormSchema>) {
-    // The button's disabled state (isSubmitting || isProfileLoading)
-    // is the gatekeeper. By the time this function is called, profile is loaded.
     if (!user || !profile) {
-      // This is a safeguard for an unexpected state, but shouldn't be hit
-      // in the normal user flow.
-      console.error("Form submitted without user or profile.");
       toast({
-        variant: 'destructive',
-        title: 'Error',
-        description: 'Could not submit form. User not fully authenticated.',
+        variant: "destructive",
+        title: "Error",
+        description: "You must be logged in to add a trip.",
       });
       return;
     }
@@ -184,8 +179,8 @@ export function TripForm({ onTripAdded, isSubmitting, setIsSubmitting, isProfile
     }
 
 
-    // 1. Save trip to Firestore non-blockingly
-    const tripsColRef = collection(firestore, `trips`);
+    // 1. Save trip to Firestore non-blockingly, in the user's subcollection
+    const tripsColRef = collection(firestore, `users/${user.uid}/trips`);
     addDocumentNonBlocking<Omit<TripWithEmissions, 'id'>>(tripsColRef, tripDataWithEmissions);
 
     // 2. Show immediate feedback and reset form

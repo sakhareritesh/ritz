@@ -61,16 +61,11 @@ export function DieselTripForm({ onTripAdded, isSubmitting, setIsSubmitting, isP
   });
 
   async function onSubmit(values: z.infer<typeof dieselFormSchema>) {
-    // The button's disabled state (isSubmitting || isProfileLoading)
-    // is the gatekeeper. By the time this function is called, profile is loaded.
     if (!user || !profile) {
-      // This is a safeguard for an unexpected state, but shouldn't be hit
-      // in the normal user flow.
-      console.error("Form submitted without user or profile.");
       toast({
         variant: "destructive",
         title: "Error",
-        description: "Could not submit form. User not fully authenticated.",
+        description: "You must be logged in to add a trip.",
       });
       return;
     }
@@ -99,8 +94,8 @@ export function DieselTripForm({ onTripAdded, isSubmitting, setIsSubmitting, isP
       tripDate: values.tripDate, // Keep as JS Date for now
     };
     
-    // 1. Save trip to Firestore non-blockingly and get the full trip object with ID
-    const tripsColRef = collection(firestore, `trips`);
+    // 1. Save trip to Firestore non-blockingly, in the user's subcollection
+    const tripsColRef = collection(firestore, `users/${user.uid}/trips`);
     addDocumentNonBlocking<Omit<TripWithEmissions, 'id'>>(tripsColRef, tripData);
 
 

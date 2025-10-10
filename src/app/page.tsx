@@ -1,8 +1,8 @@
 
 "use client";
 
-import { useState, useMemo, useEffect } from "react";
-import { collection, query, where, orderBy } from "firebase/firestore";
+import { useState, useMemo } from "react";
+import { collection, query, orderBy } from "firebase/firestore";
 import { useFirestore, useUser, useCollection, useMemoFirebase } from "@/firebase";
 import type { TripWithEmissions, AISuggestions } from "@/lib/types";
 import { Header } from "@/components/dashboard/header";
@@ -17,27 +17,22 @@ import { AuthGuard } from "@/components/auth-guard";
 
 function EVTrackerPage() {
   const firestore = useFirestore();
-  const { user, profile, isProfileLoading } = useUser();
+  const { user, isUserLoading } = useUser();
 
   const tripsQuery = useMemoFirebase(
     () => {
-      if (isProfileLoading || !profile) {
+      if (isUserLoading || !user) {
         return null;
       }
-      const tripsCollection = collection(firestore, 'trips');
-      if (profile.role === 'admin') {
-        return query(tripsCollection, orderBy("tripDate", "desc"));
-      }
-      if (profile.clientId) {
-        return query(tripsCollection, where("clientId", "==", profile.clientId), orderBy("tripDate", "desc"));
-      }
-      return null;
+      // Trips are now in a subcollection under the user's document
+      const tripsCollection = collection(firestore, 'users', user.uid, 'trips');
+      return query(tripsCollection, orderBy("tripDate", "desc"));
     },
-    [firestore, profile, isProfileLoading]
+    [firestore, user, isUserLoading]
   );
 
-  const { data: trips, isLoading: areTripsLoading } = useCollection<TripWithEmissions>(tripsQuery);
-  const evTrips = useMemo(() => trips?.filter(t => t.vehicleType === 'EV') || [], [trips]);
+  const { data: allTrips, isLoading: areTripsLoading } = useCollection<TripWithEmissions>(tripsQuery);
+  const evTrips = useMemo(() => allTrips?.filter(t => t.vehicleType === 'EV') || [], [allTrips]);
 
   const [latestSuggestions, setLatestSuggestions] = useState<string[] | null>(null);
   const [isSubmitting, setIsSubmitting] = useState(false);
@@ -63,7 +58,7 @@ function EVTrackerPage() {
               onTripAdded={handleTripAdded}
               isSubmitting={isSubmitting}
               setIsSubmitting={setIsSubmitting}
-              isProfileLoading={isProfileLoading}
+              isProfileLoading={isUserLoading}
             />
           </div>
           <div className="flex flex-col gap-8 lg:col-span-3">
@@ -72,9 +67,9 @@ function EVTrackerPage() {
           </div>
         </div>
         <Separator />
-        <SavingsOverview trips={trips || []} />
+        <SavingsOverview trips={allTrips || []} />
       </main>
-      <AppFooter trips={trips || []} />
+      <AppFooter trips={allTrips || []} />
     </div>
   );
 }

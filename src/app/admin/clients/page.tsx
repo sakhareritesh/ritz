@@ -5,9 +5,6 @@ import { AuthGuard } from "@/components/auth-guard";
 import { Header } from "@/components/dashboard/header";
 import { ClientList } from "@/components/admin/client-list";
 import { AppFooter } from "@/components/footer";
-import { useCollection } from "@/firebase";
-import { collection } from "firebase/firestore";
-import { useFirestore } from "@/firebase";
 
 function AdminClientsPage() {
     return (
