@@ -63,7 +63,9 @@ function DieselTrackerPage() {
 
   const handleTripAdded = (newTrip: TripWithEmissions, suggestions: AISuggestions) => {
     setLocalTrips(prevTrips => [newTrip, ...prevTrips]);
-    setLatestSuggestions(suggestions.suggestions);
+    if (suggestions.suggestions.length > 0) {
+      setLatestSuggestions(suggestions.suggestions);
+    }
   };
 
   const latestTrip = dieselTrips.length > 0 ? dieselTrips[0] : null;

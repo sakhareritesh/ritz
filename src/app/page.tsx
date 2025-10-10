@@ -65,7 +65,9 @@ function EVTrackerPage() {
 
   const handleTripAdded = (newTrip: TripWithEmissions, suggestions: AISuggestions) => {
     setLocalTrips(prevTrips => [newTrip, ...prevTrips]);
-    setLatestSuggestions(suggestions.suggestions);
+    if (suggestions.suggestions.length > 0) {
+      setLatestSuggestions(suggestions.suggestions);
+    }
   };
 
   const latestTrip = evTrips.length > 0 ? evTrips[0] : null;
