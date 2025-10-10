@@ -10,9 +10,6 @@ import { collection } from "firebase/firestore";
 import { useFirestore } from "@/firebase";
 
 function AdminClientsPage() {
-    const firestore = useFirestore();
-    const { data: trips } = useCollection(collection(firestore, 'trips'));
-
     return (
         <div className="flex min-h-screen w-full flex-col">
             <Header />
@@ -20,7 +17,8 @@ function AdminClientsPage() {
                 <h1 className="text-3xl font-bold font-headline mb-6">Client Management</h1>
                 <ClientList />
             </main>
-            <AppFooter trips={trips || []} />
+            {/* The footer does not need trip data on this page */}
+            <AppFooter trips={[]} />
         </div>
     );
 }
