@@ -13,33 +13,41 @@ import { AppFooter } from "@/components/footer";
 import { Separator } from "@/components/ui/separator";
 import { AuthGuard } from "@/components/auth-guard";
 import { useUser } from "@/firebase";
-import { useCollection } from "@/firebase";
-import { collection } from "firebase/firestore";
+import { useCollection, useMemoFirebase } from "@/firebase/firestore/use-collection";
+import { collection, query, orderBy } from "firebase/firestore";
 import { useFirestore } from "@/firebase";
 
 function DieselTrackerPage() {
   const { user, profile } = useUser();
   const firestore = useFirestore();
 
-  const tripsQuery = useMemo(() => {
+  const tripsQuery = useMemoFirebase(() => {
     if (!user || !profile?.clientId) return null;
-    return collection(firestore, 'clients', profile.clientId, 'users', user.uid, 'trips');
+    return query(
+      collection(firestore, 'clients', profile.clientId, 'users', user.uid, 'trips'),
+      orderBy('createdAt', 'desc')
+    );
   }, [firestore, user, profile]);
 
   const { data: fetchedTrips, isLoading: isLoadingTrips } = useCollection(tripsQuery);
   const [localTrips, setLocalTrips] = useState<TripWithEmissions[]>([]);
 
-  useEffect(() => {
-    if (fetchedTrips) {
-      setLocalTrips(fetchedTrips as TripWithEmissions[]);
+  const allTrips = useMemo(() => {
+    if (!fetchedTrips) {
+      return localTrips;
     }
-  }, [fetchedTrips]);
+    const fetchedTripIds = new Set(fetchedTrips.map(t => t.id));
+    const uniqueLocalTrips = localTrips.filter(t => !t.id.startsWith('temp-') || !fetchedTripIds.has(t.id));
+    return [...uniqueLocalTrips, ...fetchedTrips] as TripWithEmissions[];
+  }, [localTrips, fetchedTrips]);
   
-  const dieselTrips = useMemo(() => localTrips.filter((t: TripWithEmissions) => t.vehicleType === 'Diesel').sort((a, b) => {
+  const dieselTrips = useMemo(() => {
+    if (!allTrips) return [];
+    return (allTrips as TripWithEmissions[]).filter((t: TripWithEmissions) => t.vehicleType === 'Diesel').sort((a, b) => {
     const dateA = (a.tripDate as any)?.toDate ? (a.tripDate as any).toDate() : new Date(a.tripDate);
     const dateB = (b.tripDate as any)?.toDate ? (b.tripDate as any).toDate() : new Date(b.tripDate);
     return dateB.getTime() - dateA.getTime();
-  }), [localTrips]);
+  })}, [allTrips]);
 
   const [latestSuggestions, setLatestSuggestions] = useState<string[] | null>(null);
   const [isSubmitting, setIsSubmitting] = useState(false);
@@ -50,14 +58,6 @@ function DieselTrackerPage() {
   };
 
   const latestTrip = dieselTrips.length > 0 ? dieselTrips[0] : null;
-
-  const allTrips = useMemo(() => {
-     if (!fetchedTrips) return localTrips;
-     const localTripIds = new Set(localTrips.map(t => t.id));
-     const uniqueFetchedTrips = (fetchedTrips as TripWithEmissions[]).filter(t => !localTripIds.has(t.id));
-     return [...localTrips, ...uniqueFetchedTrips];
-  }, [localTrips, fetchedTrips]);
-
 
   return (
     <div className="flex min-h-screen w-full flex-col">
@@ -77,14 +77,14 @@ function DieselTrackerPage() {
             />
           </div>
           <div className="flex flex-col gap-8 lg:col-span-3">
-            <TripAnalysisCard trip={latestTrip} isLoading={isSubmitting || (isLoadingTrips && localTrips.length === 0)} />
+            <TripAnalysisCard trip={latestTrip} isLoading={isSubmitting || (isLoadingTrips && !fetchedTrips)} />
             <AiSuggestions suggestions={latestSuggestions} isLoading={isSubmitting} />
           </div>
         </div>
         <Separator />
-        <SavingsOverview trips={allTrips} />
+        <SavingsOverview trips={allTrips ?? []} />
       </main>
-      <AppFooter trips={allTrips} />
+      <AppFooter trips={allTrips ?? []} />
     </div>
   );
 }
