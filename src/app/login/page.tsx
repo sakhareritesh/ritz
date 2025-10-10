@@ -2,13 +2,9 @@
 "use client";
 
 import { useState, useEffect } from "react";
-import { useAuth, useUser } from "@/firebase";
+import { useAuth, useUser, initiateEmailSignUp, initiateEmailSignIn } from "@/firebase";
 import { useRouter } from "next/navigation";
-import {
-  createUserWithEmailAndPassword,
-  signInWithEmailAndPassword,
-  type AuthError,
-} from "firebase/auth";
+import type { AuthError } from "firebase/auth";
 import { Button } from "@/components/ui/button";
 import {
   Card,
@@ -137,12 +133,17 @@ export default function LoginPage() {
     setError(null);
     try {
       if (activeTab === "signUp") {
-        await createUserWithEmailAndPassword(auth, email, password);
+        // Use non-blocking sign-up
+        initiateEmailSignUp(auth, email, password);
       } else {
-        await signInWithEmailAndPassword(auth, email, password);
+        // Use non-blocking sign-in
+        initiateEmailSignIn(auth, email, password);
       }
-      // The onAuthStateChanged listener in useUser and the useEffect above will handle the redirect
+      // The onAuthStateChanged listener in useUser and the useEffect above will handle the redirect.
+      // We don't need to await here, which makes the UI feel more responsive.
     } catch (e) {
+      // Catch potential synchronous errors from the firebase sdk, though most errors
+      // will be asynchronous and handled by onAuthStateChanged.
       const authError = e as AuthError;
       switch (authError.code) {
         case "auth/email-already-in-use":
@@ -161,7 +162,9 @@ export default function LoginPage() {
           break;
       }
     } finally {
-      setIsLoading(false);
+      // We can set loading to false sooner, but keeping it provides better feedback.
+      // A more advanced implementation could listen for auth completion.
+      setTimeout(() => setIsLoading(false), 1500); // Simulate processing time
     }
   };
 

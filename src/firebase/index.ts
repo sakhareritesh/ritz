@@ -4,7 +4,7 @@
 import { firebaseConfig } from '@/firebase/config';
 import { initializeApp, getApps, getApp, FirebaseApp } from 'firebase/app';
 import { getAuth } from 'firebase/auth';
-import { getFirestore, doc, setDoc } from 'firebase/firestore'
+import { getFirestore, doc, setDoc, getDoc } from 'firebase/firestore'
 import type { UserProfile } from '@/lib/types';
 
 // IMPORTANT: DO NOT MODIFY THIS FUNCTION
@@ -27,25 +27,33 @@ export function getSdks(firebaseApp: FirebaseApp) {
   auth.onAuthStateChanged(async (user) => {
     if (user) {
       const userRef = doc(firestore, 'users', user.uid);
-      const personalClientRef = doc(firestore, 'clients', 'personal-account');
-      
-      // Create a default "Personal Account" client if it doesn't exist
-      // This is a simplified approach for demonstration. 
-      // In a real app, you might have an invite system.
-      try {
-        await setDoc(personalClientRef, { name: 'Personal Account' }, { merge: true });
-      } catch (e) {
-        console.error("Error ensuring personal client exists", e);
-      }
+      const userDoc = await getDoc(userRef);
 
-      // Create user profile on first login
-      const profile: UserProfile = {
-        uid: user.uid,
-        email: user.email || 'anonymous',
-        role: 'user', // Default role. Admins would be set manually in Firestore.
-        clientId: 'personal-account',
-      };
-      setDoc(userRef, profile, { merge: true });
+      // Only create profile if it doesn't already exist
+      if (!userDoc.exists()) {
+        const personalClientRef = doc(firestore, 'clients', 'personal-account');
+        
+        // Ensure the default "Personal Account" client exists before creating the user profile.
+        try {
+          const clientDoc = await getDoc(personalClientRef);
+          if (!clientDoc.exists()) {
+            await setDoc(personalClientRef, { id: 'personal-account', name: 'Personal Account' });
+          }
+        } catch (e) {
+          console.error("Error ensuring personal client exists", e);
+          // Don't proceed if we can't guarantee the client exists
+          return;
+        }
+
+        // Create user profile
+        const profile: UserProfile = {
+          uid: user.uid,
+          email: user.email || 'anonymous',
+          role: 'user', // Default role. Admins would be set manually in Firestore.
+          clientId: 'personal-account',
+        };
+        await setDoc(userRef, profile, { merge: true });
+      }
     }
   });
 

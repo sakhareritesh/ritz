@@ -28,7 +28,7 @@ import { clientSchema, type Client } from "@/lib/types";
 import { Loader2 } from "lucide-react";
 import { useState } from "react";
 import { useToast } from "@/hooks/use-toast";
-import { doc, setDoc, deleteDoc } from "firebase/firestore";
+import { doc, setDoc, deleteDoc, collection, addDoc, updateDoc } from "firebase/firestore";
 import { useFirestore } from "@/firebase";
 import {
   AlertDialog,
@@ -66,9 +66,17 @@ export function ClientDialog({ client, children }: ClientDialogProps) {
   const onSubmit = async (values: z.infer<typeof formSchema>) => {
     setIsSubmitting(true);
     try {
-      const id = client?.id || doc(collection(firestore, "clients")).id;
-      const clientRef = doc(firestore, "clients", id);
-      await setDoc(clientRef, { id, ...values }, { merge: true });
+      if (client) {
+        // Update existing client
+        const clientRef = doc(firestore, "clients", client.id);
+        await updateDoc(clientRef, values);
+      } else {
+        // Create new client
+        const clientsCollection = collection(firestore, "clients");
+        const newClientRef = await addDoc(clientsCollection, values);
+        // Add the auto-generated ID to the document
+        await updateDoc(newClientRef, { id: newClientRef.id });
+      }
 
       toast({
         title: client ? "Client Updated" : "Client Created",
