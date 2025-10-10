@@ -21,7 +21,7 @@ function EVTrackerPage() {
 
   const tripsQuery = useMemoFirebase(
     () => {
-      // Wait until the profile is loaded and exists before creating a query.
+      // Wait until the profile is loaded, exists, and has a clientId before creating a query.
       if (isProfileLoading || !profile) {
         return null;
       }
@@ -33,8 +33,13 @@ function EVTrackerPage() {
         return query(tripsCollection, orderBy("tripDate", "desc"));
       }
       
-      // Regular users only see trips for their client, ordered by date
-      return query(tripsCollection, where("clientId", "==", profile.clientId), orderBy("tripDate", "desc"));
+      // For regular users, ensure clientId is present before querying
+      if (profile.clientId) {
+        return query(tripsCollection, where("clientId", "==", profile.clientId), orderBy("tripDate", "desc"));
+      }
+
+      // If a regular user's profile is loaded but clientId is missing, don't query yet.
+      return null;
     },
     [firestore, profile, isProfileLoading] // Dependencies include profile and its loading state
   );
