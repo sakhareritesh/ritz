@@ -1,6 +1,6 @@
 import { clsx, type ClassValue } from "clsx"
 import { twMerge } from "tailwind-merge"
-import { DIESEL_EFFICIENCY, DIESEL_EMISSION_FACTOR, GRID_EMISSION_FACTOR } from "./constants";
+import { DIESEL_EFFICIENCY, DIESEL_EMISSION_FACTOR, GRID_EMISSION_FACTOR, EV_ENERGY_CONSUMPTION } from "./constants";
 import type { VehicleType } from "./types";
 
 export function cn(...inputs: ClassValue[]) {
@@ -24,12 +24,12 @@ export function cn(...inputs: ClassValue[]) {
  */
 export function calculateEmissions(distance: number, vehicleType: VehicleType, energyConsumption?: number): number {
   if (vehicleType === 'EV') {
-    if (!energyConsumption) {
-      // This is a fallback, but the form should always provide it for EVs.
-      throw new Error("Energy consumption must be provided for EV emission calculations.");
+    const consumption = energyConsumption ?? EV_ENERGY_CONSUMPTION;
+    if (!consumption) {
+      throw new Error("Energy consumption must be provided or defined as a default for EV emission calculations.");
     }
     // Emissions = (Distance / 100km) * EV_Energy_Consumption_per_100km * Grid_Emission_Factor
-    return (distance / 100) * energyConsumption * GRID_EMISSION_FACTOR;
+    return (distance / 100) * consumption * GRID_EMISSION_FACTOR;
   } else { // Diesel
     // Emissions = (Distance / Diesel_Efficiency_in_km/l) * Diesel_Emission_Factor_in_kg/l
     return (distance / DIESEL_EFFICIENCY) * DIESEL_EMISSION_FACTOR;
