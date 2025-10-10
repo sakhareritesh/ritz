@@ -53,9 +53,10 @@ type TripFormProps = {
   onTripAdded: (suggestions: AISuggestions) => void;
   isSubmitting: boolean;
   setIsSubmitting: (isSubmitting: boolean) => void;
+  isProfileLoading: boolean;
 };
 
-export function TripForm({ onTripAdded, isSubmitting, setIsSubmitting }: TripFormProps) {
+export function TripForm({ onTripAdded, isSubmitting, setIsSubmitting, isProfileLoading }: TripFormProps) {
   const { toast } = useToast();
   const firestore = useFirestore();
   const { user, profile } = useUser();
@@ -390,11 +391,11 @@ export function TripForm({ onTripAdded, isSubmitting, setIsSubmitting }: TripFor
             />
           </CardContent>
           <CardFooter>
-            <Button type="submit" className="w-full" disabled={isSubmitting}>
-              {isSubmitting ? (
+            <Button type="submit" className="w-full" disabled={isSubmitting || isProfileLoading}>
+              {isSubmitting || isProfileLoading ? (
                 <>
                   <Loader2 className="mr-2 h-4 w-4 animate-spin" />
-                  Analyzing...
+                  {isProfileLoading ? 'Loading Profile...' : 'Analyzing...'}
                 </>
               ) : (
                  <>
@@ -409,5 +410,3 @@ export function TripForm({ onTripAdded, isSubmitting, setIsSubmitting }: TripFor
     </Card>
   );
 }
-
-    

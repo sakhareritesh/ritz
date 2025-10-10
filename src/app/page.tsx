@@ -21,27 +21,19 @@ function EVTrackerPage() {
 
   const tripsQuery = useMemoFirebase(
     () => {
-      // Wait until the profile is loaded and exists before creating a query.
       if (isProfileLoading || !profile) {
         return null;
       }
-
       const tripsCollection = collection(firestore, 'trips');
-      
-      // Admins see all trips, ordered by date
       if (profile.role === 'admin') {
         return query(tripsCollection, orderBy("tripDate", "desc"));
       }
-      
-      // For regular users, ensure clientId is present before querying
       if (profile.clientId) {
         return query(tripsCollection, where("clientId", "==", profile.clientId), orderBy("tripDate", "desc"));
       }
-
-      // If a regular user's profile is loaded but clientId is missing, don't query yet.
       return null;
     },
-    [firestore, profile, isProfileLoading] // Dependencies include profile and its loading state
+    [firestore, profile, isProfileLoading]
   );
 
   const { data: trips, isLoading: areTripsLoading } = useCollection<TripWithEmissions>(tripsQuery);
@@ -71,6 +63,7 @@ function EVTrackerPage() {
               onTripAdded={handleTripAdded}
               isSubmitting={isSubmitting}
               setIsSubmitting={setIsSubmitting}
+              isProfileLoading={isProfileLoading}
             />
           </div>
           <div className="flex flex-col gap-8 lg:col-span-3">

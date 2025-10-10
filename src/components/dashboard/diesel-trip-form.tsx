@@ -43,9 +43,10 @@ type DieselTripFormProps = {
   onTripAdded: (suggestions: AISuggestions) => void;
   isSubmitting: boolean;
   setIsSubmitting: (isSubmitting: boolean) => void;
+  isProfileLoading: boolean;
 };
 
-export function DieselTripForm({ onTripAdded, isSubmitting, setIsSubmitting }: DieselTripFormProps) {
+export function DieselTripForm({ onTripAdded, isSubmitting, setIsSubmitting, isProfileLoading }: DieselTripFormProps) {
   const { toast } = useToast();
   const firestore = useFirestore();
   const { user, profile } = useUser();
@@ -208,11 +209,11 @@ export function DieselTripForm({ onTripAdded, isSubmitting, setIsSubmitting }: D
             />
           </CardContent>
           <CardFooter>
-            <Button type="submit" className="w-full" disabled={isSubmitting}>
-              {isSubmitting ? (
+            <Button type="submit" className="w-full" disabled={isSubmitting || isProfileLoading}>
+              {isSubmitting || isProfileLoading ? (
                 <>
                   <Loader2 className="mr-2 h-4 w-4 animate-spin" />
-                  Analyzing...
+                  {isProfileLoading ? 'Loading Profile...' : 'Analyzing...'}
                 </>
               ) : (
                  <>
