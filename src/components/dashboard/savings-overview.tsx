@@ -49,7 +49,7 @@ const StatCard = ({ icon, label, value, unit }: { icon: React.ReactNode, label: 
 export function SavingsOverview({ trips }: SavingsOverviewProps) {
   const { dailyData, totals } = useMemo(() => {
     const dailyMap: { [key: string]: { savings: number } } = {};
-    const runningTotals = { totalDistance: 0, totalEVEmissions: 0, totalDieselEquivalentEmissions: 0 };
+    const runningTotals = { totalDistance: 0, totalSavings: 0, totalDieselEmissions: 0 };
     
     const today = startOfDay(new Date());
     for (let i = 0; i < 30; i++) {
@@ -59,27 +59,20 @@ export function SavingsOverview({ trips }: SavingsOverviewProps) {
 
     trips.forEach((trip) => {
       // Safely get date
-      const tripDateObj = trip.tripDate instanceof Timestamp ? trip.tripDate.toDate() : trip.tripDate;
+      const tripDateObj = trip.tripDate instanceof Timestamp ? trip.tripDate.toDate() : new Date(trip.tripDate);
       const day = format(tripDateObj, "yyyy-MM-dd");
       
       const tripSavings = trip.comparisonEmissions - trip.emissions;
       
       if(dailyMap[day]) {
          dailyMap[day].savings += tripSavings;
-      } else {
-         dailyMap[day] = { savings: tripSavings };
       }
-
 
       // Update running totals
       runningTotals.totalDistance += trip.distanceDriven;
-      if (trip.vehicleType === 'EV') {
-        runningTotals.totalEVEmissions += trip.emissions;
-        runningTotals.totalDieselEquivalentEmissions += trip.comparisonEmissions;
-      } else { // Diesel
-        runningTotals.totalEVEmissions += trip.comparisonEmissions;
-        runningTotals.totalDieselEquivalentEmissions += trip.emissions;
-      }
+      runningTotals.totalSavings += tripSavings;
+      // Assume comparison is always diesel if trip is EV, and vice versa.
+      runningTotals.totalDieselEmissions += trip.vehicleType === 'Diesel' ? trip.emissions : trip.comparisonEmissions;
     });
 
     const chartData = Object.keys(dailyMap)
@@ -93,8 +86,6 @@ export function SavingsOverview({ trips }: SavingsOverviewProps) {
 
   }, [trips]);
   
-  const totalSavings = totals.totalDieselEquivalentEmissions - totals.totalEVEmissions;
-
   if (trips.length === 0) {
     return null;
   }
@@ -106,8 +97,8 @@ export function SavingsOverview({ trips }: SavingsOverviewProps) {
             <div className="lg:col-span-2 space-y-4">
               <StatCard 
                 label="Total CO₂ Savings"
-                value={formatNumber(totalSavings)}
-                unit="kg CO₂"
+                value={formatNumber(totals.totalSavings)}
+                unit="kg CO₂ vs diesel"
                 icon={<Leaf className="h-4 w-4 text-muted-foreground" />}
               />
               <StatCard 
@@ -118,7 +109,7 @@ export function SavingsOverview({ trips }: SavingsOverviewProps) {
               />
               <StatCard 
                 label="Efficiency Gain"
-                value={totals.totalDieselEquivalentEmissions > 0 ? formatNumber((totalSavings / totals.totalDieselEquivalentEmissions) * 100) : "0.00"}
+                value={totals.totalDieselEmissions > 0 ? formatNumber((totals.totalSavings / totals.totalDieselEmissions) * 100) : "0.00"}
                 unit="% reduction vs diesel"
                 icon={<TrendingUpIcon className="h-4 w-4 text-muted-foreground" />}
               />
