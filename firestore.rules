@@ -1,17 +1,93 @@
-
+/**
+ * @description This ruleset enforces a strict, multi-tenant data model where clients own users, and users own trips. It ensures that users can only access their own profiles and trips.
+ * @dataStructure The data is structured hierarchically: /clients/{clientId}/users/{userId}/trips/{tripId}.  User profiles are stored under the client to which they belong, and trips are stored under the user who recorded them.
+ * @keySecurityDecisions
+ *   - Users can only read and write their own user profile.
+ *   - Users can only read and write their own trips.
+ *   - Listing all users or trips in the database is not allowed.
+ * @denormalizationForAuthorization None needed. The path structure provides sufficient context for authorization.
+ */
 rules_version = '2';
-
 service cloud.firestore {
   match /databases/{database}/documents {
 
-    // Users can only read and write their own user document.
-    match /users/{userId} {
-      allow read, write: if request.auth != null && request.auth.uid == userId;
-
-      // Users can create, read, update, and delete their own trips.
-      match /trips/{tripId} {
-        allow read, write: if request.auth != null && request.auth.uid == userId;
-      }
+    /**
+     * @description Controls access to client documents.
+     * @path /clients/{clientId}
+     * @allow get, list: if false;
+     * @deny get, list: Example: Any attempt to read or list client documents.
+     * @allow create: if false;
+     * @deny create: Example: Any attempt to create a client document.
+     * @allow update: if false;
+     * @deny update: Example: Any attempt to update a client document.
+     * @allow delete: if false;
+     * @deny delete: Example: Any attempt to delete a client document.
+     * @principle Clients are only created via backend processes.
+     */
+    match /clients/{clientId} {
+      allow get, list: if false;
+      allow create: if false;
+      allow update: if false;
+      allow delete: if false;
     }
+
+    /**
+     * @description Controls access to user profile documents.  Users can only read and write their own profile.
+     * @path /clients/{clientId}/users/{userId}
+     * @allow get: Example: A user with UID "user123" reading their own profile document.
+     * @deny get: Example: A user with UID "user123" trying to read the profile of "user456".
+     * @allow list: if false;
+     * @deny list: Any attempt to list user documents.
+     * @allow create: Example: A user with UID "user123" creating their own profile document.
+     * @deny create: Example: A user with UID "user123" trying to create a profile document for "user456".
+     * @allow update: Example: A user with UID "user123" updating their own profile document.
+     * @deny update: Example: A user with UID "user123" trying to update the profile of "user456".
+     * @allow delete: Example: A user with UID "user123" deleting their own profile document.
+     * @deny delete: Example: A user with UID "user123" trying to delete the profile of "user456".
+     * @principle Enforces user-ownership for profile data.
+     */
+    match /clients/{clientId}/users/{userId} {
+      allow get: if isSignedIn() && isOwner(userId);
+      allow list: if false;
+      allow create: if isSignedIn() && isOwner(userId);
+      allow update: if isSignedIn() && isExistingOwner(userId);
+      allow delete: if isSignedIn() && isExistingOwner(userId);
+    }
+
+    /**
+     * @description Controls access to trip documents.  Users can only read and write their own trips.
+     * @path /clients/{clientId}/users/{userId}/trips/{tripId}
+     * @allow get: Example: A user with UID "user123" reading their own trip with ID "trip789".
+     * @deny get: Example: A user with UID "user123" trying to read a trip belonging to "user456".
+     * @allow list: Example: A user with UID "user123" listing their own trips.
+     * @deny list: Example: A user with UID "user123" trying to list trips belonging to "user456".
+     * @allow create: Example: A user with UID "user123" creating a new trip.
+     * @deny create: Example: A user with UID "user123" trying to create a trip under "user456".
+     * @allow update: Example: A user with UID "user123" updating their own trip with ID "trip789".
+     * @deny update: Example: A user with UID "user123" trying to update a trip belonging to "user456".
+     * @allow delete: Example: A user with UID "user123" deleting their own trip with ID "trip789".
+     * @deny delete: Example: A user with UID "user123" trying to delete a trip belonging to "user456".
+     * @principle Enforces user-ownership for trip data.
+     */
+    match /clients/{clientId}/users/{userId}/trips/{tripId} {
+      allow get: if isSignedIn() && isOwner(userId);
+      allow list: if isSignedIn() && isOwner(userId);
+      allow create: if isSignedIn() && isOwner(userId);
+      allow update: if isSignedIn() && isExistingOwner(userId);
+      allow delete: if isSignedIn() && isExistingOwner(userId);
+    }
+  }
+
+  // Helper functions
+  function isSignedIn() {
+    return request.auth != null;
+  }
+
+  function isOwner(userId) {
+    return request.auth.uid == userId;
+  }
+
+    function isExistingOwner(userId) {
+    return isOwner(userId) && resource != null;
   }
 }
