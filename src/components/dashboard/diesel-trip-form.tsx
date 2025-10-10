@@ -200,7 +200,7 @@ export function DieselTripForm({ onTripAdded, isSubmitting, setIsSubmitting, isP
             />
           </CardContent>
           <CardFooter>
-            <Button type="submit" className="w-full" disabled={isSubmitting || isProfileLoading}>
+            <Button type="submit" className="w-full" disabled={isSubmitting || isProfileLoading || !profile}>
               {isSubmitting || isProfileLoading ? (
                 <>
                   <Loader2 className="mr-2 h-4 w-4 animate-spin" />
