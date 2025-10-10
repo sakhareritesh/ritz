@@ -61,6 +61,14 @@ export function DieselTripForm({ onTripAdded, isSubmitting, setIsSubmitting, isP
   });
 
   async function onSubmit(values: z.infer<typeof dieselFormSchema>) {
+    if (!user || !profile) {
+      toast({
+        variant: "destructive",
+        title: "Profile Not Ready",
+        description: "Your profile is still loading. Please wait a moment and try again.",
+      });
+      return;
+    }
     setIsSubmitting(true);
 
     const distanceNum = parseFloat(values.distanceDriven as any);
@@ -81,13 +89,13 @@ export function DieselTripForm({ onTripAdded, isSubmitting, setIsSubmitting, isP
         'EV',
         EV_ENERGY_CONSUMPTION
       ),
-      userId: user!.uid,
-      clientId: profile!.clientId,
+      userId: user.uid,
+      clientId: profile.clientId,
       tripDate: values.tripDate, // Keep as JS Date for now
     };
     
     // Save trip to Firestore in the nested subcollection
-    const tripsColRef = collection(firestore, `clients/${profile!.clientId}/users/${user!.uid}/trips`);
+    const tripsColRef = collection(firestore, `clients/${profile.clientId}/users/${user.uid}/trips`);
     addDocumentNonBlocking<Omit<TripWithEmissions, 'id'>>(tripsColRef, tripData);
 
 
@@ -200,7 +208,7 @@ export function DieselTripForm({ onTripAdded, isSubmitting, setIsSubmitting, isP
             />
           </CardContent>
           <CardFooter>
-            <Button type="submit" className="w-full" disabled={isSubmitting || isProfileLoading || !profile}>
+            <Button type="submit" className="w-full" disabled={isSubmitting || isProfileLoading}>
               {isSubmitting || isProfileLoading ? (
                 <>
                   <Loader2 className="mr-2 h-4 w-4 animate-spin" />
