@@ -143,16 +143,6 @@
   "firestore": {
     "structure": [
       {
-        "path": "/users/{userId}",
-        "definition": {
-          "entityName": "UserProfile",
-          "schema": {
-            "$ref": "#/entities/UserProfile"
-          },
-          "description": "Stores profile data for each user, including their role and client affiliation."
-        }
-      },
-      {
         "path": "/clients/{clientId}",
         "definition": {
           "entityName": "Client",
@@ -163,16 +153,26 @@
         }
       },
       {
-        "path": "/trips/{tripId}",
+        "path": "/clients/{clientId}/users/{userId}",
+        "definition": {
+          "entityName": "UserProfile",
+          "schema": {
+            "$ref": "#/entities/UserProfile"
+          },
+          "description": "A subcollection storing users associated with a specific client."
+        }
+      },
+      {
+        "path": "/clients/{clientId}/users/{userId}/trips/{tripId}",
         "definition": {
           "entityName": "Trip",
           "schema": {
             "$ref": "#/entities/Trip"
           },
-          "description": "A top-level collection for all trips. Each trip document contains a clientId for data segregation and querying."
+          "description": "A subcollection storing trips recorded by a specific user within a client organization."
         }
       }
     ],
-    "reasoning": "The structure is now multi-tenant. Users have a `clientId` in their profile. A top-level `/clients` collection manages organizations. The `/trips` collection is now at the top level, with each trip document containing a `clientId`. This allows for efficient, targeted queries based on a user's client affiliation and simplifies security rules. Admins can query across all clients, while regular users are restricted to their own client's data by rules enforcing `request.auth.token.clientId == resource.data.clientId`."
+    "reasoning": "The database is structured for multi-tenancy. A top-level `/clients` collection holds all organizations. Each client document contains a `users` subcollection, and each user document within that contains a `trips` subcollection. This nested structure (`Client -> User -> Trips`) ensures clear data ownership and simplifies security rules, as access can be granted based on the path hierarchy."
   }
 }

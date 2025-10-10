@@ -3,7 +3,7 @@
 
 import React, { DependencyList, createContext, useContext, ReactNode, useMemo, useState, useEffect } from 'react';
 import { FirebaseApp } from 'firebase/app';
-import { Firestore, doc } from 'firebase/firestore';
+import { Firestore, doc, collectionGroup, query, where, getDocs } from 'firebase/firestore';
 import { Auth, User, onAuthStateChanged } from 'firebase/auth';
 import { FirebaseErrorListener } from '@/components/FirebaseErrorListener';
 import { useDoc } from './firestore/use-doc';
@@ -73,30 +73,60 @@ export const FirebaseProvider: React.FC<FirebaseProviderProps> = ({
     userError: null,
   });
 
+  // State for the user profile
+  const [profile, setProfile] = useState<UserProfile | null>(null);
+  const [isProfileLoading, setIsProfileLoading] = useState(true);
+
   useEffect(() => {
     if (!auth) {
       setUserAuthState({ user: null, isUserLoading: false, userError: new Error("Auth service not provided.") });
+      setIsProfileLoading(false);
       return;
     }
     setUserAuthState({ user: null, isUserLoading: true, userError: null });
+    setIsProfileLoading(true);
+
     const unsubscribe = onAuthStateChanged(
       auth,
-      (firebaseUser) => {
+      async (firebaseUser) => {
         setUserAuthState({ user: firebaseUser, isUserLoading: false, userError: null });
+        if (firebaseUser) {
+            // User is signed in, fetch their profile from the nested location
+            setIsProfileLoading(true);
+            try {
+                // Use a collectionGroup query to find the user's profile regardless of the client
+                const usersCollectionGroup = collectionGroup(firestore, 'users');
+                const q = query(usersCollectionGroup, where('uid', '==', firebaseUser.uid));
+                const querySnapshot = await getDocs(q);
+
+                if (!querySnapshot.empty) {
+                    const userDoc = querySnapshot.docs[0];
+                    setProfile(userDoc.data() as UserProfile);
+                } else {
+                    setProfile(null); // User profile not found
+                }
+            } catch (error) {
+                console.error("Error fetching user profile:", error);
+                setProfile(null);
+            } finally {
+                setIsProfileLoading(false);
+            }
+        } else {
+            // No user is signed in
+            setProfile(null);
+            setIsProfileLoading(false);
+        }
       },
       (error) => {
         console.error("FirebaseProvider: onAuthStateChanged error:", error);
         setUserAuthState({ user: null, isUserLoading: false, userError: error });
+        setProfile(null);
+        setIsProfileLoading(false);
       }
     );
     return () => unsubscribe();
-  }, [auth]);
-
-  const userProfileRef = useMemoFirebase(() => 
-    userAuthState.user ? doc(firestore, 'users', userAuthState.user.uid) : null,
-  [firestore, userAuthState.user]);
+  }, [auth, firestore]);
   
-  const { data: profile, isLoading: isProfileLoading } = useDoc<UserProfile>(userProfileRef);
 
   const contextValue = useMemo((): FirebaseContextState => {
     const servicesAvailable = !!(firebaseApp && firestore && auth);

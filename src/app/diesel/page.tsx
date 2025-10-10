@@ -17,18 +17,17 @@ import { AuthGuard } from "@/components/auth-guard";
 
 function DieselTrackerPage() {
   const firestore = useFirestore();
-  const { user, isUserLoading } = useUser();
+  const { user, profile, isUserLoading, isProfileLoading } = useUser();
   
   const tripsQuery = useMemoFirebase(
     () => {
-      if (isUserLoading || !user) {
+      if (isUserLoading || isProfileLoading || !user || !profile?.clientId) {
         return null;
       }
-      // Trips are now in a subcollection under the user's document
-      const tripsCollection = collection(firestore, 'users', user.uid, 'trips');
+      const tripsCollection = collection(firestore, 'clients', profile.clientId, 'users', user.uid, 'trips');
       return query(tripsCollection, orderBy("tripDate", "desc"));
     },
-    [firestore, user, isUserLoading]
+    [firestore, user, profile, isUserLoading, isProfileLoading]
   );
 
   const { data: allTrips, isLoading: areTripsLoading } = useCollection<TripWithEmissions>(tripsQuery);
@@ -58,7 +57,7 @@ function DieselTrackerPage() {
               onTripAdded={handleTripAdded}
               isSubmitting={isSubmitting}
               setIsSubmitting={setIsSubmitting}
-              isProfileLoading={isUserLoading}
+              isProfileLoading={isUserLoading || isProfileLoading}
             />
           </div>
           <div className="flex flex-col gap-8 lg:col-span-3">

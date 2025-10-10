@@ -68,8 +68,8 @@ export function initiateEmailSignUp(
             await setDoc(newClientRef, { id: newClientRef.id }, { merge: true });
         }
 
-        // 3. Create the user's profile document in Firestore
-        const userRef = doc(firestore, 'users', user.uid);
+        // 3. Create the user's profile document in the correct subcollection
+        const userRef = doc(firestore, 'clients', client.id, 'users', user.uid);
         const userProfile: UserProfile = {
           uid: user.uid,
           email: user.email!,
@@ -98,4 +98,3 @@ export function initiateEmailSignIn(authInstance: Auth, email: string, password:
     });
   // Code continues immediately. Auth state change is handled by the global onAuthStateChanged listener.
 }
-

@@ -61,14 +61,6 @@ export function DieselTripForm({ onTripAdded, isSubmitting, setIsSubmitting, isP
   });
 
   async function onSubmit(values: z.infer<typeof dieselFormSchema>) {
-    if (!user || !profile) {
-      toast({
-        variant: "destructive",
-        title: "Error",
-        description: "You must be logged in to add a trip.",
-      });
-      return;
-    }
     setIsSubmitting(true);
 
     const distanceNum = parseFloat(values.distanceDriven as any);
@@ -89,24 +81,24 @@ export function DieselTripForm({ onTripAdded, isSubmitting, setIsSubmitting, isP
         'EV',
         EV_ENERGY_CONSUMPTION
       ),
-      userId: user.uid,
-      clientId: profile.clientId,
+      userId: user!.uid,
+      clientId: profile!.clientId,
       tripDate: values.tripDate, // Keep as JS Date for now
     };
     
-    // 1. Save trip to Firestore non-blockingly, in the user's subcollection
-    const tripsColRef = collection(firestore, `users/${user.uid}/trips`);
+    // Save trip to Firestore in the nested subcollection
+    const tripsColRef = collection(firestore, `clients/${profile!.clientId}/users/${user!.uid}/trips`);
     addDocumentNonBlocking<Omit<TripWithEmissions, 'id'>>(tripsColRef, tripData);
 
 
-    // 2. Show immediate feedback
+    // Show immediate feedback
     toast({
       title: "Diesel Trip Added",
       description: "Your trip is saved. Analyzing for suggestions...",
     });
     form.reset({ routeName: '', tripDate: new Date(), distanceDriven: "" });
 
-    // 3. Fetch AI suggestions in the background
+    // Fetch AI suggestions in the background
     try {
         const aiInput = {
             vehicleType: 'Diesel' as const,
