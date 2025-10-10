@@ -5,7 +5,6 @@ import { zodResolver } from "@hookform/resolvers/zod";
 import { useForm } from "react-hook-form";
 import type * as z from "zod";
 import { format } from "date-fns";
-import { useEffect } from "react";
 import { collection, Timestamp } from "firebase/firestore";
 import { useFirestore, useUser, addDocumentNonBlocking } from "@/firebase";
 
@@ -44,7 +43,7 @@ import {
 } from "@/components/ui/popover";
 import { cn, calculateEmissions } from "@/lib/utils";
 import { CalendarIcon, Loader2, PlusCircle, Zap } from "lucide-react";
-import { evFormSchema, type Trip, type TripWithEmissions, type AISuggestions } from "@/lib/types";
+import { evFormSchema, type AISuggestions, type TripWithEmissions } from "@/lib/types";
 import { getAISuggestions } from "@/lib/actions";
 import { useToast } from "@/hooks/use-toast";
 import { evScooterModels, evVanModels, getAllEVModels } from "@/lib/ev-models";
@@ -75,30 +74,40 @@ export function TripForm({ onTripAdded, isSubmitting, setIsSubmitting }: TripFor
   });
   
   const selectedEvModelId = form.watch("evModel");
-  const distanceDriven = form.watch("distanceDriven");
-  const energyConsumption = form.watch("energyConsumption");
 
-  useEffect(() => {
-    if (selectedEvModelId) {
-      const model = allEVModels.find(m => m.id === selectedEvModelId);
-      if (model) {
-        form.setValue('energyConsumption', model.energyConsumption);
+  const handleModelChange = (value: string) => {
+    form.setValue('evModel', value);
+    const model = allEVModels.find(m => m.id === value);
+    const distanceNum = parseFloat(form.getValues('distanceDriven') as any);
+    
+    if (model) {
+      form.setValue('energyConsumption', model.energyConsumption);
+      if (distanceNum > 0) {
+        const estimatedBatteryUsed = (distanceNum * model.energyConsumption) / 100;
+        form.setValue('batteryUsed', parseFloat(estimatedBatteryUsed.toFixed(2)));
+      } else {
+        form.setValue('batteryUsed', "");
       }
     } else {
-        form.setValue('energyConsumption', undefined);
+      form.setValue('energyConsumption', undefined);
+      form.setValue('batteryUsed', "");
     }
-  }, [selectedEvModelId, form, allEVModels]);
+  };
 
-  useEffect(() => {
-    const distanceNum = parseFloat(distanceDriven as any);
-    const consumptionNum = parseFloat(energyConsumption as any);
-    if (distanceNum > 0 && consumptionNum > 0) {
+  const handleDistanceChange = (e: React.ChangeEvent<HTMLInputElement>) => {
+    const distanceStr = e.target.value;
+    form.setValue('distanceDriven', distanceStr); // Keep as string for the input
+    
+    const distanceNum = parseFloat(distanceStr);
+    const consumptionNum = form.getValues('energyConsumption');
+
+    if (distanceNum > 0 && consumptionNum && consumptionNum > 0) {
       const estimatedBatteryUsed = (distanceNum * consumptionNum) / 100;
       form.setValue('batteryUsed', parseFloat(estimatedBatteryUsed.toFixed(2)));
     } else {
-        form.setValue('batteryUsed', "");
+      form.setValue('batteryUsed', "");
     }
-  }, [distanceDriven, energyConsumption, form]);
+  };
 
 
   async function onSubmit(values: z.infer<typeof evFormSchema>) {
@@ -206,9 +215,7 @@ export function TripForm({ onTripAdded, isSubmitting, setIsSubmitting }: TripFor
                     <FormItem>
                         <FormLabel>EV Scooter Model</FormLabel>
                         <Select
-                            onValueChange={(value) => {
-                                field.onChange(value);
-                            }}
+                            onValueChange={handleModelChange}
                             value={isScooterSelected ? field.value : ""}
                             disabled={isVanSelected}
                         >
@@ -236,9 +243,7 @@ export function TripForm({ onTripAdded, isSubmitting, setIsSubmitting }: TripFor
                     <FormItem>
                         <FormLabel>EV Van Model</FormLabel>
                         <Select
-                            onValueChange={(value) => {
-                                field.onChange(value);
-                            }}
+                            onValueChange={handleModelChange}
                             value={isVanSelected ? field.value : ""}
                             disabled={isScooterSelected}
                         >
@@ -267,7 +272,7 @@ export function TripForm({ onTripAdded, isSubmitting, setIsSubmitting }: TripFor
                 <FormItem>
                   <FormLabel>Distance Driven (km)</FormLabel>
                   <FormControl>
-                    <Input type="number" placeholder="e.g., 50" {...field} value={field.value ?? ''} onChange={e => field.onChange(e.target.value === '' ? '' : e.target.value)} />
+                    <Input type="number" placeholder="e.g., 50" {...field} value={field.value ?? ''} onChange={handleDistanceChange} />
                   </FormControl>
                   <FormMessage />
                 </FormItem>
@@ -383,3 +388,5 @@ export function TripForm({ onTripAdded, isSubmitting, setIsSubmitting }: TripFor
     </Card>
   );
 }
+
+    
