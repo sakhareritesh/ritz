@@ -128,24 +128,8 @@ export default function LoginPage() {
     setError(null); // Clear errors when switching tabs
   };
 
-  const handleAuthAction = async (email: string, password: string) => {
-    setIsLoading(true);
-    setError(null);
-    try {
-      if (activeTab === "signUp") {
-        // Use non-blocking sign-up
-        initiateEmailSignUp(auth, email, password);
-      } else {
-        // Use non-blocking sign-in
-        initiateEmailSignIn(auth, email, password);
-      }
-      // The onAuthStateChanged listener in useUser and the useEffect above will handle the redirect.
-      // We don't need to await here, which makes the UI feel more responsive.
-    } catch (e) {
-      // Catch potential synchronous errors from the firebase sdk, though most errors
-      // will be asynchronous and handled by onAuthStateChanged.
-      const authError = e as AuthError;
-      switch (authError.code) {
+  const handleAuthError = (authError: AuthError) => {
+    switch (authError.code) {
         case "auth/email-already-in-use":
           setError("This email is already in use. Try signing in instead.");
           break;
@@ -161,10 +145,26 @@ export default function LoginPage() {
           setError("An unexpected error occurred. Please try again.");
           break;
       }
-    } finally {
-      // We can set loading to false sooner, but keeping it provides better feedback.
-      // A more advanced implementation could listen for auth completion.
-      setTimeout(() => setIsLoading(false), 1500); // Simulate processing time
+      setIsLoading(false);
+  }
+
+  const handleAuthAction = (email: string, password: string) => {
+    setIsLoading(true);
+    setError(null);
+    try {
+      if (activeTab === "signUp") {
+        // Pass the error handling callback to the sign-up function
+        initiateEmailSignUp(auth, email, password, handleAuthError);
+      } else {
+        // Pass the error handling callback to the sign-in function
+        initiateEmailSignIn(auth, email, password, handleAuthError);
+      }
+      // The onAuthStateChanged listener in useUser will handle successful redirect.
+      // We don't await here, which makes the UI feel responsive.
+    } catch (e) {
+      // This will only catch synchronous errors, which are rare for auth.
+      // Asynchronous errors are handled by the callback.
+      handleAuthError(e as AuthError);
     }
   };
 

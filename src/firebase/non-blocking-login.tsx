@@ -1,9 +1,11 @@
+
 'use client';
 import {
   Auth, // Import Auth type for type hinting
   signInAnonymously,
   createUserWithEmailAndPassword,
   signInWithEmailAndPassword,
+  type AuthError,
   // Assume getAuth and app are initialized elsewhere
 } from 'firebase/auth';
 
@@ -15,15 +17,24 @@ export function initiateAnonymousSignIn(authInstance: Auth): void {
 }
 
 /** Initiate email/password sign-up (non-blocking). */
-export function initiateEmailSignUp(authInstance: Auth, email: string, password: string): void {
-  // CRITICAL: Call createUserWithEmailAndPassword directly. Do NOT use 'await createUserWithEmailAndPassword(...)'.
-  createUserWithEmailAndPassword(authInstance, email, password);
-  // Code continues immediately. Auth state change is handled by onAuthStateChanged listener.
+export function initiateEmailSignUp(authInstance: Auth, email: string, password: string, onError: (error: AuthError) => void): void {
+  // CRITICAL: Call createUserWithEmailAndPassword directly. Do NOT use 'await'.
+  createUserWithEmailAndPassword(authInstance, email, password)
+    .catch((error: AuthError) => {
+        // The operation failed. Invoke the callback with the error.
+        onError(error);
+    });
+  // Code continues immediately. Auth state change is handled by the global onAuthStateChanged listener.
 }
 
+
 /** Initiate email/password sign-in (non-blocking). */
-export function initiateEmailSignIn(authInstance: Auth, email: string, password: string): void {
-  // CRITICAL: Call signInWithEmailAndPassword directly. Do NOT use 'await signInWithEmailAndPassword(...)'.
-  signInWithEmailAndPassword(authInstance, email, password);
-  // Code continues immediately. Auth state change is handled by onAuthStateChanged listener.
+export function initiateEmailSignIn(authInstance: Auth, email: string, password: string, onError: (error: AuthError) => void): void {
+  // CRITICAL: Call signInWithEmailAndPassword directly. Do NOT use 'await'.
+  signInWithEmailAndPassword(authInstance, email, password)
+    .catch((error: AuthError) => {
+        // The operation failed. Invoke the callback with the error.
+        onError(error);
+    });
+  // Code continues immediately. Auth state change is handled by the global onAuthStateChanged listener.
 }
