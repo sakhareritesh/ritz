@@ -27,24 +27,24 @@ export function getSdks(firebaseApp: FirebaseApp) {
   auth.onAuthStateChanged(async (user) => {
     if (user) {
       const userRef = doc(firestore, 'users', user.uid);
-      const userDoc = await getDoc(userRef);
+      try {
+        const userDoc = await getDoc(userRef);
 
-      // Only create profile if it doesn't already exist
-      if (!userDoc.exists()) {
-        
-        // Create user profile, assuming the 'personal-account' client exists.
-        // The default client is now created proactively from the ClientList component.
-        const profile: UserProfile = {
-          uid: user.uid,
-          email: user.email || 'anonymous',
-          role: 'user', // Default role. Admins would be set manually in Firestore.
-          clientId: 'personal-account',
-        };
-        try {
-            await setDoc(userRef, profile, { merge: true });
-        } catch(e) {
-            console.error("Failed to create user profile:", e);
+        // Only create profile if it doesn't already exist
+        if (!userDoc.exists()) {
+          
+          // Create user profile, assuming the 'personal-account' client exists.
+          // The default client is now created proactively from the ClientList component.
+          const profile: UserProfile = {
+            uid: user.uid,
+            email: user.email || 'anonymous',
+            role: 'user', // Default role. Admins would be set manually in Firestore.
+            clientId: 'personal-account',
+          };
+          await setDoc(userRef, profile, { merge: true });
         }
+      } catch(e) {
+          console.error("Failed to create or check user profile:", e);
       }
     }
   });

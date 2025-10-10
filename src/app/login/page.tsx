@@ -151,21 +151,13 @@ export default function LoginPage() {
   const handleAuthAction = (email: string, password: string) => {
     setIsLoading(true);
     setError(null);
-    try {
-      if (activeTab === "signUp") {
-        // Pass the error handling callback to the sign-up function
-        initiateEmailSignUp(auth, email, password, handleAuthError);
-      } else {
-        // Pass the error handling callback to the sign-in function
-        initiateEmailSignIn(auth, email, password, handleAuthError);
-      }
-      // The onAuthStateChanged listener in useUser will handle successful redirect.
-      // We don't await here, which makes the UI feel responsive.
-    } catch (e) {
-      // This will only catch synchronous errors, which are rare for auth.
-      // Asynchronous errors are handled by the callback.
-      handleAuthError(e as AuthError);
-    }
+
+    const action = activeTab === 'signUp' 
+      ? initiateEmailSignUp(auth, email, password, handleAuthError)
+      : initiateEmailSignIn(auth, email, password, handleAuthError);
+      
+    // The onAuthStateChanged listener in useUser will handle successful redirect.
+    // We don't await here, which makes the UI feel responsive.
   };
 
   // While checking auth state or if user is logged in, show a loader.
