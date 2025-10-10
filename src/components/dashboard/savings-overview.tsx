@@ -51,29 +51,36 @@ export function SavingsOverview({ trips }: SavingsOverviewProps) {
     const dailyMap: { [key: string]: { savings: number } } = {};
     const runningTotals = { totalDistance: 0, totalSavings: 0, totalDieselEmissions: 0 };
     
+    // Initialize map for the last 30 days to ensure continuous data
     const today = startOfDay(new Date());
     for (let i = 0; i < 30; i++) {
       const day = format(subDays(today, i), 'yyyy-MM-dd');
       dailyMap[day] = { savings: 0 };
     }
 
-    trips.forEach((trip) => {
-      // Safely get date
-      const tripDateObj = trip.tripDate instanceof Timestamp ? trip.tripDate.toDate() : new Date(trip.tripDate);
-      const day = format(tripDateObj, "yyyy-MM-dd");
-      
-      const tripSavings = trip.comparisonEmissions - trip.emissions;
-      
-      if(dailyMap[day]) {
-         dailyMap[day].savings += tripSavings;
-      }
+    if (trips && trips.length > 0) {
+        trips.forEach((trip) => {
+        // Safely handle both JS Date and Firestore Timestamp
+        const tripDateObj = trip.tripDate instanceof Timestamp ? trip.tripDate.toDate() : new Date(trip.tripDate);
+        const day = format(tripDateObj, "yyyy-MM-dd");
+        
+        // Ensure comparisonEmissions is a valid number
+        const comparisonEmissions = typeof trip.comparisonEmissions === 'number' ? trip.comparisonEmissions : 0;
+        const emissions = typeof trip.emissions === 'number' ? trip.emissions : 0;
+        const tripSavings = comparisonEmissions - emissions;
+        
+        if(dailyMap[day] && typeof tripSavings === 'number') {
+            dailyMap[day].savings += tripSavings;
+        }
 
-      // Update running totals
-      runningTotals.totalDistance += trip.distanceDriven;
-      runningTotals.totalSavings += tripSavings;
-      // Assume comparison is always diesel if trip is EV, and vice versa.
-      runningTotals.totalDieselEmissions += trip.vehicleType === 'Diesel' ? trip.emissions : trip.comparisonEmissions;
-    });
+        // Update running totals
+        runningTotals.totalDistance += trip.distanceDriven;
+        runningTotals.totalSavings += tripSavings;
+        
+        const dieselEmissions = trip.vehicleType === 'Diesel' ? emissions : comparisonEmissions;
+        runningTotals.totalDieselEmissions += dieselEmissions;
+        });
+    }
 
     const chartData = Object.keys(dailyMap)
       .map(day => ({
@@ -86,7 +93,7 @@ export function SavingsOverview({ trips }: SavingsOverviewProps) {
 
   }, [trips]);
   
-  if (trips.length === 0) {
+  if (!trips || trips.length === 0) {
     return null;
   }
 
@@ -142,7 +149,7 @@ export function SavingsOverview({ trips }: SavingsOverviewProps) {
                         <ChartTooltip
                           cursor={false}
                           content={<ChartTooltipContent 
-                            labelFormatter={(label, payload) => format(new Date(label), "PPP")}
+                            labelFormatter={(label) => format(new Date(label), "PPP")}
                             formatter={(value) => [`${formatNumber(value as number)} kg`, 'Savings']}
                             indicator="dot"
                           />}

@@ -1,7 +1,7 @@
 
 "use client";
 
-import { useState, useMemo, useEffect } from "react";
+import { useState, useMemo } from "react";
 import type { TripWithEmissions, AISuggestions } from "@/lib/types";
 import { Header } from "@/components/dashboard/header";
 import { Hero } from "@/components/dashboard/hero";
@@ -29,7 +29,7 @@ function EVTrackerPage() {
     );
   }, [firestore, user, profile]);
 
-  const { data: fetchedTrips, isLoading: isLoadingTrips } = useCollection(tripsQuery);
+  const { data: fetchedTrips, isLoading: isLoadingTrips } = useCollection<TripWithEmissions>(tripsQuery);
   
   const [localTrips, setLocalTrips] = useState<TripWithEmissions[]>([]);
 
@@ -37,14 +37,17 @@ function EVTrackerPage() {
     if (!fetchedTrips) {
       return localTrips;
     }
+    // Create a Set of fetched trip IDs for quick lookups
     const fetchedTripIds = new Set(fetchedTrips.map(t => t.id));
+    // Filter localTrips to only include trips that haven't been fetched yet
     const uniqueLocalTrips = localTrips.filter(t => !fetchedTripIds.has(t.id));
     return [...uniqueLocalTrips, ...fetchedTrips];
   }, [localTrips, fetchedTrips]);
   
   const evTrips = useMemo(() => {
       if (!allTrips) return [];
-      return (allTrips as TripWithEmissions[]).filter(t => t.vehicleType === 'EV').sort((a, b) => {
+      // Defensive check for allTrips before filtering
+      return allTrips.filter(t => t.vehicleType === 'EV').sort((a, b) => {
         const dateA = (a.tripDate as any)?.toDate ? (a.tripDate as any).toDate() : new Date(a.tripDate);
         const dateB = (b.tripDate as any)?.toDate ? (b.tripDate as any).toDate() : new Date(b.tripDate);
         return dateB.getTime() - dateA.getTime();
@@ -55,6 +58,7 @@ function EVTrackerPage() {
   const [isSubmitting, setIsSubmitting] = useState(false);
 
   const handleTripAdded = (newTrip: TripWithEmissions, suggestions: AISuggestions) => {
+    // Add new trip to the start of the local trips array
     setLocalTrips(prevTrips => [newTrip, ...prevTrips]);
     if (suggestions.suggestions.length > 0) {
       setLatestSuggestions(suggestions.suggestions);

@@ -1,7 +1,7 @@
 
 "use client";
 
-import { useState, useMemo, useEffect } from "react";
+import { useState, useMemo } from "react";
 import type { TripWithEmissions, AISuggestions } from "@/lib/types";
 import { Header } from "@/components/dashboard/header";
 import { Hero } from "@/components/dashboard/hero";
@@ -29,7 +29,7 @@ function DieselTrackerPage() {
     );
   }, [firestore, user, profile]);
 
-  const { data: fetchedTrips, isLoading: isLoadingTrips } = useCollection(tripsQuery);
+  const { data: fetchedTrips, isLoading: isLoadingTrips } = useCollection<TripWithEmissions>(tripsQuery);
   const [localTrips, setLocalTrips] = useState<TripWithEmissions[]>([]);
 
   const allTrips = useMemo(() => {
@@ -43,11 +43,12 @@ function DieselTrackerPage() {
   
   const dieselTrips = useMemo(() => {
     if (!allTrips) return [];
-    return (allTrips as TripWithEmissions[]).filter((t: TripWithEmissions) => t.vehicleType === 'Diesel').sort((a, b) => {
-    const dateA = (a.tripDate as any)?.toDate ? (a.tripDate as any).toDate() : new Date(a.tripDate);
-    const dateB = (b.tripDate as any)?.toDate ? (b.tripDate as any).toDate() : new Date(b.tripDate);
-    return dateB.getTime() - dateA.getTime();
-  })}, [allTrips]);
+    return allTrips.filter((t: TripWithEmissions) => t.vehicleType === 'Diesel').sort((a, b) => {
+      const dateA = (a.tripDate as any)?.toDate ? (a.tripDate as any).toDate() : new Date(a.tripDate);
+      const dateB = (b.tripDate as any)?.toDate ? (b.tripDate as any).toDate() : new Date(b.tripDate);
+      return dateB.getTime() - dateA.getTime();
+    })
+  }, [allTrips]);
 
   const [latestSuggestions, setLatestSuggestions] = useState<string[] | null>(null);
   const [isSubmitting, setIsSubmitting] = useState(false);
