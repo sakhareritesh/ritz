@@ -98,7 +98,7 @@ export function SavingsOverview({ trips }: SavingsOverviewProps) {
               <StatCard 
                 label="Total CO₂ Savings"
                 value={formatNumber(totals.totalSavings)}
-                unit="kg CO₂ vs diesel"
+                unit="kg CO₂"
                 icon={<Leaf className="h-4 w-4 text-muted-foreground" />}
               />
               <StatCard 
