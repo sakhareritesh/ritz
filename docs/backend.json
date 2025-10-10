@@ -16,17 +16,30 @@
           "description": "Email address of the user.",
           "format": "email"
         },
+        "displayName": {
+          "type": "string",
+          "description": "The display name of the user."
+        },
         "clientId": {
           "type": "string",
           "description": "The ID of the client organization this user belongs to."
         },
         "role": {
           "type": "string",
-          "enum": ["admin", "user"],
+          "enum": [
+            "admin",
+            "user"
+          ],
           "description": "The role of the user within the application."
         }
       },
-      "required": ["uid", "email", "clientId", "role"]
+      "required": [
+        "uid",
+        "email",
+        "displayName",
+        "clientId",
+        "role"
+      ]
     },
     "Client": {
       "$schema": "http://json-schema.org/draft-07/schema#",
@@ -43,7 +56,10 @@
           "description": "The name of the client organization."
         }
       },
-      "required": ["id", "name"]
+      "required": [
+        "id",
+        "name"
+      ]
     },
     "Trip": {
       "$schema": "http://json-schema.org/draft-07/schema#",
@@ -65,7 +81,10 @@
         },
         "vehicleType": {
           "type": "string",
-          "enum": ["EV", "Diesel"],
+          "enum": [
+            "EV",
+            "Diesel"
+          ],
           "description": "Type of vehicle for the trip."
         },
         "tripDate": {
@@ -116,7 +135,10 @@
     }
   },
   "auth": {
-    "providers": ["password", "anonymous"]
+    "providers": [
+      "password",
+      "anonymous"
+    ]
   },
   "firestore": {
     "structure": [

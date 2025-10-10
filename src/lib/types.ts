@@ -79,6 +79,7 @@ export type Client = z.infer<typeof clientSchema>;
 export const userProfileSchema = z.object({
   uid: z.string(),
   email: z.string().email(),
+  displayName: z.string(),
   role: userRoleSchema,
   clientId: z.string(),
 });

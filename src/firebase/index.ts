@@ -21,33 +21,11 @@ export function initializeFirebase() {
 
 export function getSdks(firebaseApp: FirebaseApp) {
   const firestore = getFirestore(firebaseApp);
-  
-  // Set up a listener to create user profiles
   const auth = getAuth(firebaseApp);
-  auth.onAuthStateChanged(async (user) => {
-    if (user) {
-      const userRef = doc(firestore, 'users', user.uid);
-      try {
-        const userDoc = await getDoc(userRef);
 
-        // Only create profile if it doesn't already exist
-        if (!userDoc.exists()) {
-          
-          // Create user profile, assuming the 'personal-account' client exists.
-          // The default client is now created proactively from the ClientList component.
-          const profile: UserProfile = {
-            uid: user.uid,
-            email: user.email || 'anonymous',
-            role: 'user', // Default role. Admins would be set manually in Firestore.
-            clientId: 'personal-account',
-          };
-          await setDoc(userRef, profile, { merge: true });
-        }
-      } catch(e) {
-          console.error("Failed to create or check user profile:", e);
-      }
-    }
-  });
+  // The user creation logic is now handled in the non-blocking-login flow
+  // to support organization-based sign-up. The onAuthStateChanged listener
+  // is now only responsible for listening to state changes, not creating profiles.
 
   return {
     firebaseApp,
