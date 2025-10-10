@@ -33,21 +33,12 @@ function DieselTrackerPage() {
   const [localTrips, setLocalTrips] = useState<TripWithEmissions[]>([]);
 
   const allTrips = useMemo(() => {
-    // If firestore data hasn't loaded, just use local trips.
     if (!fetchedTrips) {
       return localTrips;
     }
-    // Once fetchedTrips is available, merge them.
-    // Create a Set of fetched trip IDs for quick lookups.
     const fetchedTripIds = new Set(fetchedTrips.map(t => t.id));
-    // Filter out any local trips that have been replaced by a fetched one.
-    const uniqueLocalTrips = localTrips.filter(localTrip => {
-        // An optimistic trip won't have a real ID from firestore yet
-        // so we keep it if it's not in the fetched list.
-        return !fetchedTripIds.has(localTrip.id);
-    });
-    // Combine the unique local trips and the fetched trips
-    return [...uniqueLocalTrips, ...fetchedTrips] as TripWithEmissions[];
+    const uniqueLocalTrips = localTrips.filter(t => !fetchedTripIds.has(t.id));
+    return [...uniqueLocalTrips, ...fetchedTrips];
   }, [localTrips, fetchedTrips]);
   
   const dieselTrips = useMemo(() => {
