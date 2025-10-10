@@ -2,18 +2,36 @@
 "use client";
 
 import { useCollection, useFirestore } from "@/firebase";
-import { collection, query, orderBy } from "firebase/firestore";
+import { collection, query, orderBy, doc, getDoc, setDoc } from "firebase/firestore";
 import { type Client } from "@/lib/types";
 import { Skeleton } from "@/components/ui/skeleton";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { PlusCircle, Edit } from "lucide-react";
 import { ClientDialog } from "./client-dialog";
+import { useEffect } from "react";
 
 export function ClientList() {
   const firestore = useFirestore();
   const clientsQuery = query(collection(firestore, 'clients'), orderBy('name'));
   const { data: clients, isLoading } = useCollection<Client>(clientsQuery);
+
+  // Proactively ensure the default "Personal Account" client exists.
+  useEffect(() => {
+    const ensurePersonalClientExists = async () => {
+      const personalClientRef = doc(firestore, "clients", "personal-account");
+      try {
+        const clientDoc = await getDoc(personalClientRef);
+        if (!clientDoc.exists()) {
+          await setDoc(personalClientRef, { id: 'personal-account', name: 'Personal Account' });
+        }
+      } catch (error) {
+        console.error("Error ensuring personal client exists:", error);
+      }
+    };
+    ensurePersonalClientExists();
+  }, [firestore]);
+
 
   if (isLoading) {
     return (
