@@ -75,9 +75,9 @@ export function TripForm({ onTripAdded, isSubmitting, setIsSubmitting }: TripFor
   
   const selectedEvModelId = form.watch("evModel");
 
-  const handleModelChange = (value: string) => {
-    form.setValue('evModel', value);
-    const model = allEVModels.find(m => m.id === value);
+  const updateFormOnModelChange = (modelId: string) => {
+    form.setValue('evModel', modelId);
+    const model = allEVModels.find(m => m.id === modelId);
     const distanceNum = parseFloat(form.getValues('distanceDriven') as any);
     
     if (model) {
@@ -89,10 +89,31 @@ export function TripForm({ onTripAdded, isSubmitting, setIsSubmitting }: TripFor
         form.setValue('batteryUsed', "");
       }
     } else {
-      form.setValue('energyConsumption', undefined);
-      form.setValue('batteryUsed', "");
+        form.setValue('energyConsumption', undefined);
+        form.setValue('batteryUsed', "");
     }
-  };
+  }
+
+  const handleScooterChange = (value: string) => {
+    if (value) {
+      const isVanSelected = evVanModels.some(m => m.id === form.getValues('evModel'));
+      if(isVanSelected) {
+          form.setValue('evModel', '');
+      }
+      updateFormOnModelChange(value);
+    }
+  }
+
+  const handleVanChange = (value: string) => {
+    if (value) {
+       const isScooterSelected = evScooterModels.some(m => m.id === form.getValues('evModel'));
+       if(isScooterSelected) {
+           form.setValue('evModel', '');
+       }
+       updateFormOnModelChange(value);
+    }
+  }
+
 
   const handleDistanceChange = (e: React.ChangeEvent<HTMLInputElement>) => {
     const distanceStr = e.target.value;
@@ -215,9 +236,8 @@ export function TripForm({ onTripAdded, isSubmitting, setIsSubmitting }: TripFor
                     <FormItem>
                         <FormLabel>EV Scooter Model</FormLabel>
                         <Select
-                            onValueChange={handleModelChange}
+                            onValueChange={handleScooterChange}
                             value={isScooterSelected ? field.value : ""}
-                            disabled={isVanSelected}
                         >
                             <FormControl>
                                 <SelectTrigger>
@@ -243,9 +263,8 @@ export function TripForm({ onTripAdded, isSubmitting, setIsSubmitting }: TripFor
                     <FormItem>
                         <FormLabel>EV Van Model</FormLabel>
                         <Select
-                            onValueChange={handleModelChange}
+                            onValueChange={handleVanChange}
                             value={isVanSelected ? field.value : ""}
-                            disabled={isScooterSelected}
                         >
                             <FormControl>
                                 <SelectTrigger>
@@ -388,5 +407,3 @@ export function TripForm({ onTripAdded, isSubmitting, setIsSubmitting }: TripFor
     </Card>
   );
 }
-
-    

@@ -1,3 +1,4 @@
+
 export type EVModel = {
   id: string;
   name: string;
@@ -17,9 +18,6 @@ export const evScooterModels: EVModel[] = [
   { id: "sing-e-swift", name: "Sing-E Swift (Scooter)", energyConsumption: 1.8 },
   { id: "merlion-volt", name: "Merlion Volt (Scooter)", energyConsumption: 2.4 },
   { id: "eco-go-dash", name: "EcoGo Dash (Scooter)", energyConsumption: 2.1 },
-  { id: "zeta-city-pro", name: "Zeta City Pro (Scooter)", energyConsumption: 2.9 },
-  { id: "ampere-zeal", name: "Ampere Zeal (Scooter)", energyConsumption: 2.5 },
-  { id: "revolt-rv400", name: "Revolt RV400 (Scooter)", energyConsumption: 3.0 },
 ];
 
 export const evVanModels: EVModel[] = [
@@ -28,6 +26,9 @@ export const evVanModels: EVModel[] = [
   { id: "renault-kangoo-ze", name: "Renault Kangoo Z.E. (Van)", energyConsumption: 20.0 },
   { id: "maxus-e-deliver-3", name: "Maxus e-Deliver 3 (Van)", energyConsumption: 21.0 },
   { id: "dfs-ec35", name: "DFSK EC35 (Van)", energyConsumption: 18.5 },
+  { id: "mercedes-benz-evito", name: "Mercedes-Benz eVito (Van)", energyConsumption: 26.8 },
+  { id: "citroen-e-berlingo", name: "Citroën ë-Berlingo (Van)", energyConsumption: 19.5 },
+  { id: "peugeot-e-partner", name: "Peugeot e-Partner (Van)", energyConsumption: 19.8 },
 ];
 
 export const getAllEVModels = (): EVModel[] => {
