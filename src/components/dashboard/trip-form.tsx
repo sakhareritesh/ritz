@@ -134,13 +134,16 @@ export function TripForm({ onTripAdded, isSubmitting, setIsSubmitting, isProfile
 
   async function onSubmit(values: z.infer<typeof evFormSchema>) {
     if (!user || !profile) {
-        toast({
-            variant: "destructive",
-            title: "Authentication Error",
-            description: "Your profile is still loading or you are not logged in. Please wait a moment and try again.",
-        });
-        setIsSubmitting(false);
-        return;
+      // This case should not be hit if the button is correctly disabled,
+      // but it's a safeguard.
+      toast({
+        variant: 'destructive',
+        title: 'Authentication Error',
+        description:
+          'Your profile is still loading or you are not logged in. Please wait a moment and try again.',
+      });
+      setIsSubmitting(false);
+      return;
     }
     setIsSubmitting(true);
 

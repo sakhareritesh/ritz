@@ -62,6 +62,8 @@ export function DieselTripForm({ onTripAdded, isSubmitting, setIsSubmitting, isP
 
   async function onSubmit(values: z.infer<typeof dieselFormSchema>) {
     if (!user || !profile) {
+      // This case should not be hit if the button is correctly disabled,
+      // but it's a safeguard.
       toast({
         variant: "destructive",
         title: "Authentication Error",
