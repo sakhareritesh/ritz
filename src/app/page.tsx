@@ -62,15 +62,15 @@ function EVTrackerPage() {
           description="Track your electric scooter trips, analyze emissions, and get AI-powered insights to drive your business towards a sustainable future."
           imageId="ev-scooter-hero"
         />
-        <div className="grid gap-8 md:grid-cols-3 lg:grid-cols-5">
-          <div className="md:col-span-1 lg:col-span-2 flex flex-col gap-8">
+        <div className="grid gap-8 md:grid-cols-1 lg:grid-cols-5">
+          <div className="lg:col-span-2 flex flex-col gap-8">
             <TripForm
               onTripAdded={handleTripAdded}
               isSubmitting={isSubmitting}
               setIsSubmitting={setIsSubmitting}
             />
           </div>
-          <div className="flex flex-col gap-8 md:col-span-2 lg:col-span-3">
+          <div className="flex flex-col gap-8 lg:col-span-3">
             <TripAnalysisCard trip={latestTrip} isLoading={isSubmitting || areTripsLoading} />
             <AiSuggestions suggestions={latestSuggestions} isLoading={isSubmitting} />
           </div>

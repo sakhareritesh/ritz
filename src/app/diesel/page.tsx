@@ -60,15 +60,15 @@ function DieselTrackerPage() {
           description="Log your diesel vehicle trips to analyze their carbon footprint and discover potential savings from switching to EVs."
           imageId="diesel-scooter-hero"
         />
-        <div className="grid gap-8 md:grid-cols-3 lg:grid-cols-5">
-          <div className="md:col-span-1 lg:col-span-2 flex flex-col gap-8">
+        <div className="grid gap-8 md:grid-cols-1 lg:grid-cols-5">
+          <div className="lg:col-span-2 flex flex-col gap-8">
             <DieselTripForm
               onTripAdded={handleTripAdded}
               isSubmitting={isSubmitting}
               setIsSubmitting={setIsSubmitting}
             />
           </div>
-          <div className="flex flex-col gap-8 md:col-span-2 lg:col-span-3">
+          <div className="flex flex-col gap-8 lg:col-span-3">
             <TripAnalysisCard trip={latestTrip} isLoading={isSubmitting || areTripsLoading} />
             <AiSuggestions suggestions={latestSuggestions} isLoading={isSubmitting} />
           </div>
