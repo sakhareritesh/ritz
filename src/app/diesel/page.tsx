@@ -7,7 +7,7 @@ import { Header } from "@/components/dashboard/header";
 import { Hero } from "@/components/dashboard/hero";
 import { DieselTripForm } from "@/components/dashboard/diesel-trip-form";
 import { TripAnalysisCard } from "@/components/dashboard/trip-analysis-card";
-import { AiSuggestions } from "@/components/dashboard/ai-suggestions";
+import { AiSuggestions } from "@/components'dashboard/ai-suggestions";
 import { SavingsOverview } from "@/components/dashboard/savings-overview";
 import { AppFooter } from "@/components/footer";
 import { Separator } from "@/components/ui/separator";
@@ -26,9 +26,9 @@ function DieselTrackerPage() {
     return collection(firestore, 'clients', profile.clientId, 'users', user.uid, 'trips');
   }, [firestore, user, profile]);
 
-  const { data: allTrips = [], isLoading: isLoadingTrips } = useCollection(tripsQuery);
+  const { data: allTrips, isLoading: isLoadingTrips } = useCollection(tripsQuery);
   
-  const dieselTrips = useMemo(() => (allTrips as TripWithEmissions[]).filter(t => t.vehicleType === 'Diesel').sort((a, b) => {
+  const dieselTrips = useMemo(() => (allTrips || []).filter((t: TripWithEmissions) => t.vehicleType === 'Diesel').sort((a, b) => {
     const dateA = (a.tripDate as any)?.toDate ? (a.tripDate as any).toDate() : new Date(a.tripDate);
     const dateB = (b.tripDate as any)?.toDate ? (b.tripDate as any).toDate() : new Date(b.tripDate);
     return dateB.getTime() - dateA.getTime();
@@ -67,9 +67,9 @@ function DieselTrackerPage() {
           </div>
         </div>
         <Separator />
-        <SavingsOverview trips={allTrips as TripWithEmissions[]} />
+        <SavingsOverview trips={(allTrips as TripWithEmissions[]) || []} />
       </main>
-      <AppFooter trips={allTrips as TripWithEmissions[]} />
+      <AppFooter trips={(allTrips as TripWithEmissions[]) || []} />
     </div>
   );
 }

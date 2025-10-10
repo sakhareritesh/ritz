@@ -26,10 +26,10 @@ function EVTrackerPage() {
     return collection(firestore, 'clients', profile.clientId, 'users', user.uid, 'trips');
   }, [firestore, user, profile]);
 
-  const { data: allTrips = [], isLoading: isLoadingTrips } = useCollection(tripsQuery);
+  const { data: allTrips, isLoading: isLoadingTrips } = useCollection(tripsQuery);
 
 
-  const evTrips = useMemo(() => (allTrips as TripWithEmissions[]).filter(t => t.vehicleType === 'EV').sort((a, b) => {
+  const evTrips = useMemo(() => (allTrips || []).filter((t: TripWithEmissions) => t.vehicleType === 'EV').sort((a, b) => {
     const dateA = (a.tripDate as any)?.toDate ? (a.tripDate as any).toDate() : new Date(a.tripDate);
     const dateB = (b.tripDate as any)?.toDate ? (b.tripDate as any).toDate() : new Date(b.tripDate);
     return dateB.getTime() - dateA.getTime();
@@ -68,9 +68,9 @@ function EVTrackerPage() {
           </div>
         </div>
         <Separator />
-        <SavingsOverview trips={allTrips as TripWithEmissions[]} />
+        <SavingsOverview trips={(allTrips as TripWithEmissions[]) || []} />
       </main>
-      <AppFooter trips={allTrips as TripWithEmissions[]} />
+      <AppFooter trips={(allTrips as TripWithEmissions[]) || []} />
     </div>
   );
 }
