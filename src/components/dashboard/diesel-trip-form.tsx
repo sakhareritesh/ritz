@@ -85,7 +85,6 @@ export function DieselTripForm({ onTripAdded, isSubmitting, setIsSubmitting }: D
       createdAt: serverTimestamp(),
     };
     
-    // Create a temporary version for immediate UI update
     const newTripForUI: TripWithEmissions = {
       ...tripDataForDb,
       id: `temp-${new Date().getTime()}`,
@@ -95,30 +94,38 @@ export function DieselTripForm({ onTripAdded, isSubmitting, setIsSubmitting }: D
         'EV',
         EV_ENERGY_CONSUMPTION
       ),
+      tripDate: new Date(values.tripDate),
     };
     
+    const aiInput = {
+        vehicleType: 'Diesel' as const,
+        distanceDriven: distanceNum,
+        routeName: values.routeName,
+        tripDate: values.tripDate,
+    };
+    
+    // Fetch AI suggestions in parallel
+    const aiSuggestionsPromise = getAISuggestions(aiInput);
 
-    // Show immediate feedback
+    onTripAdded(newTripForUI, { suggestions: [] }); // Show card immediately
+
     toast({
       title: "Diesel Trip Added",
       description: "Your trip is saved. Analyzing for suggestions...",
     });
     form.reset({ routeName: '', tripDate: new Date(), distanceDriven: "" });
 
-    // Fetch AI suggestions and save to DB
     try {
         if (!firestore) throw new Error("Firestore is not available");
-        const tripsRef = collection(firestore, 'clients', profile.clientId, 'users', user.uid, 'trips');
-        await addDoc(tripsRef, tripDataForDb);
+        
+        const [aiSuggestions, _] = await Promise.all([
+          aiSuggestionsPromise,
+          addDoc(collection(firestore, 'clients', profile.clientId, 'users', user.uid, 'trips'), tripDataForDb)
+        ]);
 
-        const aiInput = {
-            vehicleType: 'Diesel' as const,
-            distanceDriven: distanceNum,
-            routeName: values.routeName,
-            tripDate: values.tripDate,
-        };
-        const aiSuggestions = await getAISuggestions(aiInput);
-        onTripAdded(newTripForUI, aiSuggestions); // Update UI
+        // Update UI again with suggestions
+        onTripAdded(newTripForUI, aiSuggestions);
+
     } catch (error: any) {
         console.error("Submission error:", error);
         toast({

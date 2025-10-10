@@ -1,7 +1,7 @@
 
 "use client";
 
-import { useState, useMemo } from "react";
+import { useState, useMemo, useEffect } from "react";
 import type { TripWithEmissions, AISuggestions } from "@/lib/types";
 import { Header } from "@/components/dashboard/header";
 import { Hero } from "@/components/dashboard/hero";
@@ -26,24 +26,40 @@ function EVTrackerPage() {
     return collection(firestore, 'clients', profile.clientId, 'users', user.uid, 'trips');
   }, [firestore, user, profile]);
 
-  const { data: allTrips, isLoading: isLoadingTrips } = useCollection(tripsQuery);
+  const { data: fetchedTrips, isLoading: isLoadingTrips } = useCollection(tripsQuery);
+
+  const [localTrips, setLocalTrips] = useState<TripWithEmissions[]>([]);
+
+  useEffect(() => {
+    if (fetchedTrips) {
+      setLocalTrips(fetchedTrips as TripWithEmissions[]);
+    }
+  }, [fetchedTrips]);
 
 
-  const evTrips = useMemo(() => (allTrips || []).filter((t: TripWithEmissions) => t.vehicleType === 'EV').sort((a, b) => {
+  const evTrips = useMemo(() => localTrips.filter((t: TripWithEmissions) => t.vehicleType === 'EV').sort((a, b) => {
     const dateA = (a.tripDate as any)?.toDate ? (a.tripDate as any).toDate() : new Date(a.tripDate);
     const dateB = (b.tripDate as any)?.toDate ? (b.tripDate as any).toDate() : new Date(b.tripDate);
     return dateB.getTime() - dateA.getTime();
-  }), [allTrips]);
+  }), [localTrips]);
 
   const [latestSuggestions, setLatestSuggestions] = useState<string[] | null>(null);
   const [isSubmitting, setIsSubmitting] = useState(false);
 
   const handleTripAdded = (newTrip: TripWithEmissions, suggestions: AISuggestions) => {
-    // No need to manually add to state, Firestore listener will do it.
+    setLocalTrips(prevTrips => [newTrip, ...prevTrips]);
     setLatestSuggestions(suggestions.suggestions);
   };
 
   const latestTrip = evTrips.length > 0 ? evTrips[0] : null;
+
+  const allTrips = useMemo(() => {
+     if (!fetchedTrips) return localTrips;
+     const localTripIds = new Set(localTrips.map(t => t.id));
+     const uniqueFetchedTrips = (fetchedTrips as TripWithEmissions[]).filter(t => !localTripIds.has(t.id));
+     return [...localTrips, ...uniqueFetchedTrips];
+  }, [localTrips, fetchedTrips]);
+
 
   return (
     <div className="flex min-h-screen w-full flex-col">
@@ -63,14 +79,14 @@ function EVTrackerPage() {
             />
           </div>
           <div className="flex flex-col gap-8 lg:col-span-3">
-            <TripAnalysisCard trip={latestTrip} isLoading={isSubmitting || isLoadingTrips} />
+            <TripAnalysisCard trip={latestTrip} isLoading={isSubmitting || (isLoadingTrips && localTrips.length === 0)} />
             <AiSuggestions suggestions={latestSuggestions} isLoading={isSubmitting} />
           </div>
         </div>
         <Separator />
-        <SavingsOverview trips={(allTrips as TripWithEmissions[]) || []} />
+        <SavingsOverview trips={allTrips} />
       </main>
-      <AppFooter trips={(allTrips as TripWithEmissions[]) || []} />
+      <AppFooter trips={allTrips} />
     </div>
   );
 }

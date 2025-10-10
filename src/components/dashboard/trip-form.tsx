@@ -164,7 +164,22 @@ export function TripForm({ onTripAdded, isSubmitting, setIsSubmitting }: TripFor
       id: `temp-${new Date().getTime()}`,
       emissions: calculateEmissions(distanceNum, 'EV', values.energyConsumption),
       comparisonEmissions: calculateEmissions(distanceNum, 'Diesel'),
+      tripDate: new Date(values.tripDate),
     };
+
+    // Optimistically update UI first
+    const aiInput = {
+        vehicleType: 'EV' as const,
+        distanceDriven: distanceNum,
+        routeName: values.routeName,
+        tripDate: values.tripDate,
+        batteryUsed: values.batteryUsed as number,
+      };
+
+    // Fetch AI suggestions in parallel
+    const aiSuggestionsPromise = getAISuggestions(aiInput);
+    
+    onTripAdded(newTripForUI, { suggestions: [] }); // Show card immediately
 
     toast({
       title: "EV Trip Added",
@@ -182,18 +197,13 @@ export function TripForm({ onTripAdded, isSubmitting, setIsSubmitting }: TripFor
     
     try {
       if (!firestore) throw new Error("Firestore is not available");
-      const tripsRef = collection(firestore, 'clients', profile.clientId, 'users', user.uid, 'trips');
-      await addDoc(tripsRef, tripDataForDb);
       
-      const aiInput = {
-        vehicleType: 'EV' as const,
-        distanceDriven: distanceNum,
-        routeName: values.routeName,
-        tripDate: values.tripDate,
-        batteryUsed: values.batteryUsed as number,
-      };
-
-      const aiSuggestions = await getAISuggestions(aiInput);
+      const [aiSuggestions, _] = await Promise.all([
+          aiSuggestionsPromise,
+          addDoc(collection(firestore, 'clients', profile.clientId, 'users', user.uid, 'trips'), tripDataForDb)
+      ]);
+      
+      // Update UI again with suggestions
       onTripAdded(newTripForUI, aiSuggestions);
 
     } catch (error: any) {
@@ -203,7 +213,7 @@ export function TripForm({ onTripAdded, isSubmitting, setIsSubmitting }: TripFor
         title: "Submission failed",
         description: error.message || "Could not save trip to the database.",
       });
-      onTripAdded(newTripForUI, { suggestions: ["Could not fetch AI suggestions at this time."] });
+       onTripAdded(newTripForUI, { suggestions: ["Could not fetch AI suggestions at this time."] });
     } finally {
       setIsSubmitting(false);
     }
