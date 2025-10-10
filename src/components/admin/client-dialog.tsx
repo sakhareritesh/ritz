@@ -65,60 +65,57 @@ export function ClientDialog({ client, children }: ClientDialogProps) {
     },
   });
 
-  const handleOperationError = (operation: 'create' | 'update' | 'delete', path: string, data?: any) => {
-    const contextualError = new FirestorePermissionError({
-      operation: operation,
-      path: path,
-      requestResourceData: data,
-    });
-    errorEmitter.emit('permission-error', contextualError);
-    // The error will be thrown by the FirebaseErrorListener, so we don't need to throw here.
-    // We can still show a generic toast to the user.
-    toast({
-      variant: "destructive",
-      title: "Permission Denied",
-      description: "You do not have permission to perform this action.",
-    });
-  };
-
   const onSubmit = async (values: z.infer<typeof formSchema>) => {
     setIsSubmitting(true);
-    try {
-      if (client) {
-        // Update existing client
-        const clientRef = doc(firestore, "clients", client.id);
-        await updateDoc(clientRef, values).catch(error => {
-          handleOperationError('update', clientRef.path, values);
-          throw error; // prevent further execution
+    
+    if (client) {
+      // Update existing client
+      const clientRef = doc(firestore, "clients", client.id);
+      updateDoc(clientRef, values)
+        .then(() => {
+          toast({
+            title: "Client Updated",
+            description: `Client "${values.name}" has been successfully saved.`,
+          });
+          setIsOpen(false);
+          form.reset();
+        })
+        .catch(error => {
+          const contextualError = new FirestorePermissionError({
+              operation: 'update',
+              path: clientRef.path,
+              requestResourceData: values,
+          });
+          errorEmitter.emit('permission-error', contextualError);
+        })
+        .finally(() => {
+          setIsSubmitting(false);
         });
-      } else {
-        // Create new client
-        const clientsCollection = collection(firestore, "clients");
-        const newClientRef = await addDoc(clientsCollection, values).catch(error => {
-            handleOperationError('create', clientsCollection.path, values);
-            throw error; // prevent further execution
+    } else {
+      // Create new client
+      const clientsCollection = collection(firestore, "clients");
+      addDoc(clientsCollection, values)
+        .then(async (newClientRef) => {
+            // Add the auto-generated ID to the document
+            await updateDoc(newClientRef, { id: newClientRef.id });
+            toast({
+                title: "Client Created",
+                description: `Client "${values.name}" has been successfully created.`,
+            });
+            setIsOpen(false);
+            form.reset();
+        })
+        .catch(error => {
+           const contextualError = new FirestorePermissionError({
+              operation: 'create',
+              path: clientsCollection.path,
+              requestResourceData: values,
+          });
+          errorEmitter.emit('permission-error', contextualError);
+        })
+        .finally(() => {
+            setIsSubmitting(false);
         });
-        // Add the auto-generated ID to the document
-        await updateDoc(newClientRef, { id: newClientRef.id }).catch(error => {
-            handleOperationError('update', newClientRef.path, { id: newClientRef.id });
-            throw error; // prevent further execution
-        });
-      }
-
-      toast({
-        title: client ? "Client Updated" : "Client Created",
-        description: `Client "${values.name}" has been successfully saved.`,
-      });
-      setIsOpen(false);
-      form.reset();
-    } catch (error) {
-        // Errors are handled by the .catch blocks, this is a fallback.
-        // We log here only if it's not a permission error that was already handled.
-        if (!(error instanceof FirestorePermissionError)) {
-             console.error("Error saving client:", error);
-        }
-    } finally {
-      setIsSubmitting(false);
     }
   };
 
@@ -126,18 +123,25 @@ export function ClientDialog({ client, children }: ClientDialogProps) {
     if (!client) return;
     setIsSubmitting(true);
     const clientRef = doc(firestore, "clients", client.id);
-    try {
-        await deleteDoc(clientRef);
-        toast({
-            title: "Client Deleted",
-            description: `Client "${client.name}" has been deleted.`,
+    
+    deleteDoc(clientRef)
+        .then(() => {
+            toast({
+                title: "Client Deleted",
+                description: `Client "${client.name}" has been deleted.`,
+            });
+            setIsOpen(false);
+        })
+        .catch(error => {
+            const contextualError = new FirestorePermissionError({
+              operation: 'delete',
+              path: clientRef.path
+            });
+            errorEmitter.emit('permission-error', contextualError);
+        })
+        .finally(() => {
+            setIsSubmitting(false);
         });
-        setIsOpen(false);
-    } catch (error) {
-        handleOperationError('delete', clientRef.path);
-    } finally {
-        setIsSubmitting(false);
-    }
   }
 
   return (
