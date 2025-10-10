@@ -55,7 +55,7 @@ export function addDocumentNonBlocking<T extends { tripDate?: Date | Timestamp }
   } as T & { id: string };
 
   // 3. Prepare data for Firestore by ensuring tripDate is a Timestamp if it exists
-  const firestoreData: any = { ...data };
+  const firestoreData: any = { ...newDoc };
   if (data.tripDate && data.tripDate instanceof Date) {
     firestoreData.tripDate = Timestamp.fromDate(data.tripDate);
   }
@@ -114,3 +114,4 @@ export function deleteDocumentNonBlocking(docRef: DocumentReference) {
       )
     });
 }
+
