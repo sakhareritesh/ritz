@@ -4,8 +4,7 @@ export type EVModel = {
   energyConsumption: number; // in kWh/100km
 };
 
-export const evModels: EVModel[] = [
-  // EV Scooters
+export const evScooterModels: EVModel[] = [
   { id: "niu-nqi-gts", name: "Niu NQi GTS (Scooter)", energyConsumption: 2.3 },
   { id: "v moto-cp-x", name: "V Moto CPx (Scooter)", energyConsumption: 2.5 },
   { id: "gogoro-s2", name: "Gogoro S2 Adventure (Scooter)", energyConsumption: 2.1 },
@@ -21,10 +20,16 @@ export const evModels: EVModel[] = [
   { id: "zeta-city-pro", name: "Zeta City Pro (Scooter)", energyConsumption: 2.9 },
   { id: "ampere-zeal", name: "Ampere Zeal (Scooter)", energyConsumption: 2.5 },
   { id: "revolt-rv400", name: "Revolt RV400 (Scooter)", energyConsumption: 3.0 },
-  // EV Vans (Singapore)
+];
+
+export const evVanModels: EVModel[] = [
   { id: "byd-t3", name: "BYD T3 (Van)", energyConsumption: 17.2 },
   { id: "opel-vivaro-e", name: "Opel Vivaro-e (Van)", energyConsumption: 23.3 },
   { id: "renault-kangoo-ze", name: "Renault Kangoo Z.E. (Van)", energyConsumption: 20.0 },
   { id: "maxus-e-deliver-3", name: "Maxus e-Deliver 3 (Van)", energyConsumption: 21.0 },
   { id: "dfs-ec35", name: "DFSK EC35 (Van)", energyConsumption: 18.5 },
 ];
+
+export const getAllEVModels = (): EVModel[] => {
+    return [...evScooterModels, ...evVanModels];
+}

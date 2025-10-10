@@ -1,13 +1,14 @@
 
 import { z } from "zod";
-import { evModels } from "./ev-models";
+import { getAllEVModels } from "./ev-models";
 import { Timestamp } from "firebase/firestore";
 
 export const vehicleTypes = ["EV", "Diesel"] as const;
 export const vehicleTypeEnum = z.enum(vehicleTypes);
 export type VehicleType = z.infer<typeof vehicleTypeEnum>;
 
-const evModelIds = evModels.map(model => model.id) as [string, ...string[]];
+const allEVModels = getAllEVModels();
+const evModelIds = allEVModels.map(model => model.id) as [string, ...string[]];
 
 // Base schema for dates, accepting JS Date or Firestore Timestamp
 const tripDateSchema = z.union([z.instanceof(Date), z.instanceof(Timestamp)]);
@@ -16,7 +17,7 @@ export const evFormSchema = z.object({
   distanceDriven: z.union([z.string(), z.number()]).pipe(z.coerce.number().positive({ message: "Distance must be a positive number." })),
   routeName: z.string().min(3, { message: "Route name must be at least 3 characters." }),
   tripDate: z.date({ required_error: "A date for the trip is required." }),
-  evModel: z.enum(evModelIds),
+  evModel: z.enum(evModelIds, { required_error: "Please select an EV model." }),
   energyConsumption: z.coerce.number().positive(),
   batteryUsed: z.union([z.string(), z.number()]).pipe(z.coerce.number().positive()),
 });
@@ -62,4 +63,3 @@ export type TripWithEmissions = Trip & {
 export type AISuggestions = {
   suggestions: string[];
 };
-

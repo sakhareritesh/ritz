@@ -47,7 +47,7 @@ import { CalendarIcon, Loader2, PlusCircle, Zap } from "lucide-react";
 import { evFormSchema, type Trip, type TripWithEmissions, type AISuggestions } from "@/lib/types";
 import { getAISuggestions } from "@/lib/actions";
 import { useToast } from "@/hooks/use-toast";
-import { evModels, type EVModel } from "@/lib/ev-models";
+import { evScooterModels, evVanModels, getAllEVModels } from "@/lib/ev-models";
 
 
 type TripFormProps = {
@@ -60,6 +60,7 @@ export function TripForm({ onTripAdded, isSubmitting, setIsSubmitting }: TripFor
   const { toast } = useToast();
   const firestore = useFirestore();
   const { user } = useUser();
+  const allEVModels = getAllEVModels();
 
   const form = useForm<z.infer<typeof evFormSchema>>({
     resolver: zodResolver(evFormSchema),
@@ -67,8 +68,8 @@ export function TripForm({ onTripAdded, isSubmitting, setIsSubmitting }: TripFor
       routeName: "",
       tripDate: new Date(),
       distanceDriven: "",
-      evModel: evModels[0].id,
-      energyConsumption: evModels[0].energyConsumption,
+      evModel: "",
+      energyConsumption: undefined,
       batteryUsed: "",
     },
   });
@@ -79,12 +80,14 @@ export function TripForm({ onTripAdded, isSubmitting, setIsSubmitting }: TripFor
 
   useEffect(() => {
     if (selectedEvModelId) {
-      const model = evModels.find(m => m.id === selectedEvModelId);
+      const model = allEVModels.find(m => m.id === selectedEvModelId);
       if (model) {
         form.setValue('energyConsumption', model.energyConsumption);
       }
+    } else {
+        form.setValue('energyConsumption', undefined);
     }
-  }, [selectedEvModelId, form]);
+  }, [selectedEvModelId, form, allEVModels]);
 
   useEffect(() => {
     const distanceNum = parseFloat(distanceDriven as any);
@@ -156,8 +159,8 @@ export function TripForm({ onTripAdded, isSubmitting, setIsSubmitting }: TripFor
       routeName: "",
       tripDate: new Date(),
       distanceDriven: "",
-      evModel: evModels[0].id,
-      energyConsumption: evModels[0].energyConsumption,
+      evModel: "",
+      energyConsumption: undefined,
       batteryUsed: "",
     });
     
@@ -180,6 +183,10 @@ export function TripForm({ onTripAdded, isSubmitting, setIsSubmitting }: TripFor
     }
   }
 
+  const isVanSelected = evVanModels.some(m => m.id === selectedEvModelId);
+  const isScooterSelected = evScooterModels.some(m => m.id === selectedEvModelId);
+
+
   return (
     <Card className="w-full shadow-lg">
       <CardHeader>
@@ -191,30 +198,68 @@ export function TripForm({ onTripAdded, isSubmitting, setIsSubmitting }: TripFor
       <Form {...form}>
         <form onSubmit={form.handleSubmit(onSubmit)}>
           <CardContent className="space-y-4">
-             <FormField
-              control={form.control}
-              name="evModel"
-              render={({ field }) => (
-                <FormItem>
-                  <FormLabel>EV Vehicle Model</FormLabel>
-                  <Select onValueChange={field.onChange} defaultValue={field.value}>
-                    <FormControl>
-                      <SelectTrigger>
-                        <SelectValue placeholder="Select an EV vehicle model" />
-                      </SelectTrigger>
-                    </FormControl>
-                    <SelectContent>
-                      {evModels.map((model) => (
-                        <SelectItem key={model.id} value={model.id}>
-                          {model.name}
-                        </SelectItem>
-                      ))}
-                    </SelectContent>
-                  </Select>
-                  <FormMessage />
-                </FormItem>
-              )}
-            />
+            <FormField
+                control={form.control}
+                name="evModel"
+                render={({ field }) => (
+                    <>
+                    <FormItem>
+                        <FormLabel>EV Scooter Model</FormLabel>
+                        <Select
+                            onValueChange={(value) => {
+                                field.onChange(value);
+                            }}
+                            value={isScooterSelected ? field.value : ""}
+                            disabled={isVanSelected}
+                        >
+                            <FormControl>
+                                <SelectTrigger>
+                                    <SelectValue placeholder="Select an EV scooter model" />
+                                </SelectTrigger>
+                            </FormControl>
+                            <SelectContent>
+                                {evScooterModels.map((model) => (
+                                <SelectItem key={model.id} value={model.id}>
+                                    {model.name}
+                                </SelectItem>
+                                ))}
+                            </SelectContent>
+                        </Select>
+                    </FormItem>
+
+                    <div className="flex items-center my-4">
+                        <div className="flex-grow border-t border-muted-foreground"></div>
+                        <span className="flex-shrink mx-2 text-muted-foreground text-sm">OR</span>
+                        <div className="flex-grow border-t border-muted-foreground"></div>
+                    </div>
+
+                    <FormItem>
+                        <FormLabel>EV Van Model</FormLabel>
+                        <Select
+                            onValueChange={(value) => {
+                                field.onChange(value);
+                            }}
+                            value={isVanSelected ? field.value : ""}
+                            disabled={isScooterSelected}
+                        >
+                            <FormControl>
+                                <SelectTrigger>
+                                    <SelectValue placeholder="Select an EV van model" />
+                                </SelectTrigger>
+                            </FormControl>
+                            <SelectContent>
+                                {evVanModels.map((model) => (
+                                <SelectItem key={model.id} value={model.id}>
+                                    {model.name}
+                                </SelectItem>
+                                ))}
+                            </SelectContent>
+                        </Select>
+                    </FormItem>
+                    <FormMessage />
+                    </>
+                )}
+                />
             <FormField
               control={form.control}
               name="distanceDriven"
@@ -304,7 +349,7 @@ export function TripForm({ onTripAdded, isSubmitting, setIsSubmitting }: TripFor
                     <PopoverContent className="w-auto p-0" align="start">
                       <Calendar
                         mode="single"
-                        selected={field.value}
+                        selected={field.value instanceof Date ? field.value : new Date()}
                         onSelect={field.onChange}
                         disabled={(date) =>
                           date > new Date() || date < new Date("1900-01-01")
