@@ -1,7 +1,7 @@
 
 "use client";
 
-import { useState, useMemo } from "react";
+import { useState, useMemo, useEffect } from "react";
 import type { TripWithEmissions, AISuggestions } from "@/lib/types";
 import { Header } from "@/components/dashboard/header";
 import { Hero } from "@/components/dashboard/hero";
@@ -39,39 +39,52 @@ function DieselTrackerPage() {
 
   // Combine fetched and local trips, ensuring no duplicates
   const allTrips = useMemo(() => {
-    const combinedTrips = [...localTrips];
-    const localTripIds = new Set(localTrips.map(t => t.id));
-
+    const combined = [...localTrips];
     if (fetchedTrips) {
-        fetchedTrips.forEach(fetchedTrip => {
-            // Find if a local optimistic trip corresponds to this fetched trip
-            const matchingLocalIndex = combinedTrips.findIndex(localTrip =>
-                localTrip.id.startsWith('temp-') &&
-                localTrip.routeName === fetchedTrip.routeName &&
-                localTrip.distanceDriven === fetchedTrip.distanceDriven &&
-                (localTrip.createdAt as Date).getTime() === (fetchedTrip.createdAt as Timestamp)?.toDate().getTime()
-            );
-
-            if (matchingLocalIndex > -1) {
-                // If it matches, replace the local one with the permanent one from DB
-                combinedTrips[matchingLocalIndex] = fetchedTrip;
-            } else if (!localTripIds.has(fetchedTrip.id)) {
-                // Otherwise, if it's not a duplicate of any existing local trip, add it
-                combinedTrips.push(fetchedTrip);
-            }
-        });
+      const localIds = new Set(localTrips.map(t => t.id));
+      for (const fetchedTrip of fetchedTrips) {
+        if (!localIds.has(fetchedTrip.id)) {
+          combined.push(fetchedTrip);
+        }
+      }
     }
+    
+    // Deduplicate and sort
+    const uniqueTrips = Array.from(new Map(combined.map(trip => [trip.id, trip])).values());
+    
+    return uniqueTrips.sort((a, b) => {
+      // Handle cases where createdAt might be null or undefined
+      if (!a.createdAt) return 1;
+      if (!b.createdAt) return -1;
 
-    // Sort all trips by date
-    return combinedTrips.sort((a, b) => {
-        const dateA = a.createdAt instanceof Timestamp ? a.createdAt.toDate() : a.createdAt as Date;
-        const dateB = b.createdAt instanceof Timestamp ? b.createdAt.toDate() : b.createdAt as Date;
-        return dateB.getTime() - dateA.getTime();
+      const dateA = a.createdAt instanceof Timestamp ? a.createdAt.toDate() : a.createdAt as Date;
+      const dateB = b.createdAt instanceof Timestamp ? b.createdAt.toDate() : b.createdAt as Date;
+      return dateB.getTime() - dateA.getTime();
     });
   }, [localTrips, fetchedTrips]);
   
   const [latestSuggestions, setLatestSuggestions] = useState<string[] | null>(null);
   const [isSubmitting, setIsSubmitting] = useState(false);
+
+  useEffect(() => {
+    // When fetchedTrips are loaded, clear out any local trips that are now confirmed in the DB
+    if (fetchedTrips && fetchedTrips.length > 0) {
+      setLocalTrips(currentLocalTrips => {
+        const fetchedTripIds = new Set(fetchedTrips.map(t => {
+            // Create a composite key for matching, since ID will change
+            const date = t.createdAt instanceof Timestamp ? t.createdAt.toDate() : t.createdAt;
+            return `${t.routeName}-${t.distanceDriven}-${date?.getTime()}`;
+        }));
+
+        return currentLocalTrips.filter(localTrip => {
+          if (!localTrip.id.startsWith('temp-')) return true; // Keep non-temp local trips
+          const localDate = localTrip.createdAt as Date;
+          const compositeKey = `${localTrip.routeName}-${localTrip.distanceDriven}-${localDate.getTime()}`;
+          return !fetchedTripIds.has(compositeKey);
+        });
+      });
+    }
+  }, [fetchedTrips]);
 
   const handleTripAdded = (newTrip: TripWithEmissions, suggestions: AISuggestions) => {
     // This updates the "Latest Trip Analysis" card immediately.
