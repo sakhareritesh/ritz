@@ -66,9 +66,10 @@ export function GraphReportDialog({ children, trips }: GraphReportDialogProps) {
         end: startOfDay(dateRange.to),
     };
 
-    const relevantTrips = trips.filter((t) =>
-      isWithinInterval(getDisplayDate(t.tripDate), interval)
-    );
+    const relevantTrips = trips.filter((t) => {
+        if (!t.tripDate) return false;
+        return isWithinInterval(getDisplayDate(t.tripDate), interval)
+    });
 
     const dailyMap: { [key: string]: number } = {};
     let totalSavings = 0;
@@ -83,7 +84,7 @@ export function GraphReportDialog({ children, trips }: GraphReportDialogProps) {
     
     relevantTrips.forEach((trip) => {
         const dayKey = format(getDisplayDate(trip.tripDate), 'yyyy-MM-dd');
-        const savings = trip.comparisonEmissions - trip.emissions;
+        const savings = trip.totalCO2Savings;
         if(dailyMap[dayKey] !== undefined) {
           dailyMap[dayKey] += savings;
         }
@@ -207,7 +208,13 @@ export function GraphReportDialog({ children, trips }: GraphReportDialogProps) {
                                 tickLine={false}
                                 tickMargin={10}
                                 axisLine={false}
-                                tickFormatter={(value) => format(new Date(value), "d MMM")}
+                                tickFormatter={(value) => {
+                                   try {
+                                        return format(new Date(value), "d MMM")
+                                   } catch {
+                                        return "";
+                                   }
+                                }}
                                 />
                                 <YAxis
                                     stroke="#888888"
@@ -219,7 +226,13 @@ export function GraphReportDialog({ children, trips }: GraphReportDialogProps) {
                                 <ChartTooltip
                                     cursor={false}
                                     content={<ChartTooltipContent 
-                                    labelFormatter={(label, payload) => format(new Date(label), "PPP")}
+                                    labelFormatter={(label, payload) => {
+                                        try {
+                                            return format(new Date(label), "PPP")
+                                        } catch {
+                                            return "";
+                                        }
+                                    }}
                                     formatter={(value) => [`${formatNumber(value as number)} kg`, 'Savings']}
                                     indicator="dot"
                                     />}
