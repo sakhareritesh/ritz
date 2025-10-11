@@ -164,3 +164,4 @@ export function SavingsOverview({ trips }: SavingsOverviewProps) {
     </div>
   );
 }
+
