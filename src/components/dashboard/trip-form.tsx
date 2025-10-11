@@ -210,7 +210,10 @@ export function TripForm({ onTripAdded, isSubmitting, setIsSubmitting }: TripFor
           addDoc(collection(firestore, 'clients', profile.clientId, 'users', user.uid, 'trips'), dbPayload)
       ]);
       
-      const finalTrip = { ...newTripForUI, id: docRef.id };
+      // When the doc is created, Firestore's serverTimestamp is evaluated. We need to
+      // pass a JS Date to the onTripAdded callback that matches the optimistic one
+      // so we can find and replace it.
+      const finalTrip: TripWithEmissions = { ...newTripForUI, id: docRef.id, createdAt: optimisticCreatedAt };
       onTripAdded(finalTrip, aiSuggestions);
 
     } catch (error: any) {

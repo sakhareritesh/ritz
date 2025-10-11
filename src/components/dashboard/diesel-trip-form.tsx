@@ -37,7 +37,7 @@ import { getAISuggestions } from "@/lib/actions";
 import { useToast } from "@/hooks/use-toast";
 import { EV_ENERGY_CONSUMPTION } from "@/lib/constants";
 import { useUser } from "@/firebase";
-import { addDoc, collection, serverTimestamp } from "firebase/firestore";
+import { addDoc, collection, serverTimestamp, Timestamp } from "firebase/firestore";
 import { useFirestore } from "@/firebase";
 
 type DieselTripFormProps = {
@@ -126,7 +126,10 @@ export function DieselTripForm({ onTripAdded, isSubmitting, setIsSubmitting }: D
           addDoc(collection(firestore, 'clients', profile.clientId, 'users', user.uid, 'trips'), dbPayload)
         ]);
 
-        const finalTrip = { ...newTripForUI, id: docRef.id };
+        // When the doc is created, Firestore's serverTimestamp is evaluated. We need to
+        // pass a JS Date to the onTripAdded callback that matches the optimistic one
+        // so we can find and replace it.
+        const finalTrip: TripWithEmissions = { ...newTripForUI, id: docRef.id, createdAt: optimisticCreatedAt };
         onTripAdded(finalTrip, aiSuggestions);
 
     } catch (error: any) {
