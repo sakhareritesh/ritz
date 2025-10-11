@@ -18,7 +18,7 @@ import { addDays, format, isWithinInterval, startOfDay } from "date-fns";
 import { Timestamp } from "firebase/firestore";
 import jsPDF from "jspdf";
 import html2canvas from "html2canvas";
-import { FileText, BarChart, Calendar as CalendarIcon } from "lucide-react";
+import { FileText, BarChart, Calendar as CalendarIcon, Leaf } from "lucide-react";
 import { DateRange } from "react-day-picker";
 import {
   ChartContainer,
@@ -30,6 +30,7 @@ import { Bar, BarChart as RechartsBarChart, CartesianGrid, XAxis, YAxis, Respons
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
 import { Calendar } from "@/components/ui/calendar";
 import { cn } from "@/lib/utils";
+import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 
 
 type GraphReportDialogProps = {
@@ -68,7 +69,9 @@ export function GraphReportDialog({ children, trips }: GraphReportDialogProps) {
 
     const relevantTrips = trips.filter((t) => {
         if (!t.tripDate) return false;
-        return isWithinInterval(getDisplayDate(t.tripDate), interval)
+        const tripDate = getDisplayDate(t.tripDate);
+        if (isNaN(tripDate.getTime())) return false;
+        return isWithinInterval(tripDate, interval)
     });
 
     const dailyMap: { [key: string]: number } = {};
@@ -83,7 +86,9 @@ export function GraphReportDialog({ children, trips }: GraphReportDialogProps) {
     }
     
     relevantTrips.forEach((trip) => {
-        const dayKey = format(getDisplayDate(trip.tripDate), 'yyyy-MM-dd');
+        const tripDate = getDisplayDate(trip.tripDate);
+        if (isNaN(tripDate.getTime())) return;
+        const dayKey = format(tripDate, 'yyyy-MM-dd');
         const savings = trip.totalCO2Savings;
         if(dailyMap[dayKey] !== undefined) {
           dailyMap[dayKey] += savings;
@@ -107,7 +112,8 @@ export function GraphReportDialog({ children, trips }: GraphReportDialogProps) {
     const input = pdfRef.current;
     if (!input) return;
 
-    const canvas = await html2canvas(input, { scale: 2 });
+    // We increase the scale to get a higher resolution image of the report
+    const canvas = await html2canvas(input, { scale: 3 });
     const imgData = canvas.toDataURL("image/png");
 
     const pdf = new jsPDF({
@@ -120,39 +126,60 @@ export function GraphReportDialog({ children, trips }: GraphReportDialogProps) {
     const pdfHeight = pdf.internal.pageSize.getHeight();
     const canvasWidth = canvas.width;
     const canvasHeight = canvas.height;
-    const ratio = canvasWidth / canvasHeight;
     
-    // Adjust dimensions to fit the PDF page with margin
-    const width = pdfWidth - 40;
-    const height = width / ratio;
+    // Maintain aspect ratio while fitting the content to the PDF page
+    const canvasAspectRatio = canvasWidth / canvasHeight;
+    const pageAspectRatio = pdfWidth / pdfHeight;
 
-    pdf.addImage(imgData, "PNG", 20, 20, width, height);
-    pdf.save("co2-savings-graph-report.pdf");
+    let renderWidth, renderHeight;
+
+    if (canvasAspectRatio > pageAspectRatio) {
+        renderWidth = pdfWidth;
+        renderHeight = renderWidth / canvasAspectRatio;
+    } else {
+        renderHeight = pdfHeight;
+        renderWidth = renderHeight * canvasAspectRatio;
+    }
+    
+    // Center the image on the page
+    const xOffset = (pdfWidth - renderWidth) / 2;
+    const yOffset = (pdfHeight - renderHeight) / 2;
+
+    pdf.addImage(imgData, "PNG", xOffset, yOffset, renderWidth, renderHeight);
+    pdf.save(`welyft-co2-savings-report-${format(new Date(), "yyyy-MM-dd")}.pdf`);
   };
+
+  const formattedDateRange = useMemo(() => {
+    if (!dateRange?.from || !dateRange.to) return "No date range selected";
+    if (format(dateRange.from, 'PPP') === format(dateRange.to, 'PPP')) {
+      return format(dateRange.from, 'PPP');
+    }
+    return `${format(dateRange.from, "PPP")} – ${format(dateRange.to, "PPP")}`;
+  }, [dateRange]);
 
   return (
     <Dialog>
       <DialogTrigger asChild>{children}</DialogTrigger>
-      <DialogContent className="sm:max-w-3xl">
+      <DialogContent className="sm:max-w-4xl">
         <DialogHeader>
           <DialogTitle className="font-headline text-2xl">
-            Download CO₂ Savings Graph
+            CO₂ Savings Graph Report
           </DialogTitle>
           <DialogDescription>
-            Select a date range to generate a PDF report of your CO₂ savings.
+            Select a date range to generate a visual report of your CO₂ savings.
           </DialogDescription>
         </DialogHeader>
 
-        <div className="grid gap-4 py-4">
-            <div className="grid grid-cols-4 items-center gap-4">
-                <label htmlFor="date-range" className="text-right">Date Range</label>
+        <div className="grid grid-cols-1 md:grid-cols-4 items-start gap-4 py-4">
+            <label htmlFor="date-range" className="text-left md:text-right pt-2">Date Range</label>
+            <div className="md:col-span-3">
                 <Popover>
                     <PopoverTrigger asChild>
                     <Button
                         id="date"
                         variant={"outline"}
                         className={cn(
-                        "w-[300px] justify-start text-left font-normal",
+                        "w-full md:w-[300px] justify-start text-left font-normal",
                         !dateRange && "text-muted-foreground"
                         )}
                     >
@@ -183,74 +210,93 @@ export function GraphReportDialog({ children, trips }: GraphReportDialogProps) {
                     </PopoverContent>
                 </Popover>
             </div>
-            
-            <div className="border rounded-lg p-4" ref={pdfRef}>
-                <h3 className="font-headline text-lg font-semibold mb-2">
-                    CO₂ Savings Report
-                </h3>
-                <p className="text-sm text-muted-foreground">
-                    {dateRange?.from && dateRange?.to 
-                     ? `${format(dateRange.from, "PPP")} to ${format(dateRange.to, "PPP")}`
-                     : "No date range selected"}
-                </p>
-                <p className="text-xl font-bold font-headline text-primary mt-1">
-                    Total Savings: {formatNumber(totals.totalSavings)} kg CO₂
-                </p>
-
-                {graphData.length > 0 ? (
-                <div className="mt-4 h-[300px]">
-                    <ChartContainer config={chartConfig} className="min-h-[200px] w-full">
-                        <ResponsiveContainer width="100%" height="100%">
-                            <RechartsBarChart accessibilityLayer data={graphData} margin={{ top: 20, right: 20, left: -10, bottom: 0 }}>
-                                <CartesianGrid vertical={false} />
-                                <XAxis
-                                dataKey="date"
-                                tickLine={false}
-                                tickMargin={10}
-                                axisLine={false}
-                                tickFormatter={(value) => {
-                                   try {
-                                        return format(new Date(value), "d MMM")
-                                   } catch {
-                                        return "";
-                                   }
-                                }}
-                                />
-                                <YAxis
-                                    stroke="#888888"
-                                    fontSize={12}
+        </div>
+        
+        {/* This is the div that will be converted to PDF */}
+        <div className="border rounded-lg bg-secondary/20 p-4" ref={pdfRef}>
+            <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
+                {/* Left Panel: Report Summary */}
+                <div className="md:col-span-1 space-y-4">
+                    <h3 className="font-headline text-xl font-semibold border-b pb-2">
+                        CO₂ Saving Report
+                    </h3>
+                    <div className="space-y-2">
+                        <p className="text-sm font-medium text-muted-foreground">Date Period</p>
+                        <p className="font-semibold">{formattedDateRange}</p>
+                    </div>
+                     <Card className="bg-background shadow-none">
+                        <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
+                            <CardTitle className="text-sm font-medium">Total CO₂ Saved</CardTitle>
+                            <Leaf className="h-4 w-4 text-primary" />
+                        </CardHeader>
+                        <CardContent>
+                            <div className="text-3xl font-bold font-headline text-primary">
+                                {formatNumber(totals.totalSavings)}
+                            </div>
+                            <p className="text-xs text-muted-foreground">
+                                kilograms of CO₂ in selected period
+                            </p>
+                        </CardContent>
+                    </Card>
+                </div>
+                
+                {/* Right Panel: Graph Area */}
+                <div className="md:col-span-2">
+                     {graphData.length > 0 ? (
+                    <div className="h-[250px]">
+                        <ChartContainer config={chartConfig} className="min-h-[200px] w-full h-full">
+                            <ResponsiveContainer width="100%" height="100%">
+                                <RechartsBarChart accessibilityLayer data={graphData} margin={{ top: 20, right: 20, left: -10, bottom: 0 }}>
+                                    <CartesianGrid vertical={false} />
+                                    <XAxis
+                                    dataKey="date"
                                     tickLine={false}
+                                    tickMargin={10}
                                     axisLine={false}
-                                    tickFormatter={(value) => `${value} kg`}
-                                />
-                                <ChartTooltip
-                                    cursor={false}
-                                    content={<ChartTooltipContent 
-                                    labelFormatter={(label, payload) => {
+                                    tickFormatter={(value) => {
                                         try {
-                                            return format(new Date(label), "PPP")
+                                            return format(addDays(new Date(value),1), "d MMM")
                                         } catch {
                                             return "";
                                         }
                                     }}
-                                    formatter={(value) => [`${formatNumber(value as number)} kg`, 'Savings']}
-                                    indicator="dot"
-                                    />}
-                                />
-                                <Bar dataKey="savings" fill="var(--color-savings)" radius={4} />
-                            </RechartsBarChart>
-                        </ResponsiveContainer>
-                    </ChartContainer>
-                </div>
-                 ) : (
-                    <div className="flex flex-col items-center justify-center h-64 text-center border-2 border-dashed rounded-lg bg-secondary/30 mt-4">
-                        <BarChart className="w-12 h-12 text-muted-foreground mb-4" />
-                        <p className="font-semibold">No Trip Data</p>
-                        <p className="text-sm text-muted-foreground">
-                            There are no trips logged for the selected date range.
-                        </p>
+                                    />
+                                    <YAxis
+                                        stroke="#888888"
+                                        fontSize={12}
+                                        tickLine={false}
+                                        axisLine={false}
+                                        tickFormatter={(value) => `${value} kg`}
+                                    />
+                                    <ChartTooltip
+                                        cursor={false}
+                                        content={<ChartTooltipContent 
+                                        labelFormatter={(label) => {
+                                            try {
+                                                return format(addDays(new Date(label),1), "PPP")
+                                            } catch {
+                                                return "";
+                                            }
+                                        }}
+                                        formatter={(value) => [`${formatNumber(value as number)} kg`, 'Savings']}
+                                        indicator="dot"
+                                        />}
+                                    />
+                                    <Bar dataKey="savings" fill="var(--color-savings)" radius={4} />
+                                </RechartsBarChart>
+                            </ResponsiveContainer>
+                        </ChartContainer>
                     </div>
-                )}
+                    ) : (
+                        <div className="flex flex-col items-center justify-center h-[250px] text-center border-2 border-dashed rounded-lg bg-background">
+                            <BarChart className="w-12 h-12 text-muted-foreground mb-4" />
+                            <p className="font-semibold">No Trip Data</p>
+                            <p className="text-sm text-muted-foreground">
+                                There are no trips logged for the selected date range.
+                            </p>
+                        </div>
+                    )}
+                </div>
             </div>
         </div>
 
@@ -264,3 +310,4 @@ export function GraphReportDialog({ children, trips }: GraphReportDialogProps) {
     </Dialog>
   );
 }
+
