@@ -84,11 +84,12 @@ function EVTrackerPage() {
     
     // If it's the final trip from the DB, replace the temp one
     if (!newTrip.id.startsWith('temp-')) {
-        setLocalTrips(prevTrips =>
-            prevTrips.map(trip =>
-                `temp-${newTrip.createdAt?.toDate().getTime()}` === trip.id ? newTrip : trip
-            )
-        );
+        setLocalTrips(prevTrips => {
+            const createdAtDate = newTrip.createdAt instanceof Timestamp ? newTrip.createdAt.toDate() : newTrip.createdAt;
+            return prevTrips.map(trip =>
+                `temp-${createdAtDate?.getTime()}` === trip.id ? newTrip : trip
+            );
+        });
     } else {
         // Add the new optimistic trip to the local list for "Overall Performance"
         setLocalTrips(prevTrips => [newTrip, ...prevTrips]);
