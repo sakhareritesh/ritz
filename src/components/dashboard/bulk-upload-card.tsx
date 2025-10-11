@@ -106,6 +106,7 @@ export function BulkUploadCard({ onFileLoaded }: BulkUploadCardProps) {
 
           const emissions = calculateEmissions(distanceDriven, vehicleType, EV_ENERGY_CONSUMPTION);
           const comparisonEmissions = calculateEmissions(distanceDriven, vehicleType === 'EV' ? 'Diesel' : 'EV', EV_ENERGY_CONSUMPTION);
+          const totalCO2Savings = comparisonEmissions - emissions;
           
           return {
             id: `bulk-${index}-${new Date().getTime()}`, // semi-unique id
@@ -115,6 +116,7 @@ export function BulkUploadCard({ onFileLoaded }: BulkUploadCardProps) {
             distanceDriven,
             emissions,
             comparisonEmissions,
+            totalCO2Savings,
             // Add dummy values for other required Trip fields
             userId: 'bulk-upload-user',
           } as TripWithEmissions;

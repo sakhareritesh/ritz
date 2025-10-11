@@ -38,6 +38,7 @@ export const tripSchemaFirestore = z.intersection(
         tripDate: createdAtSchema, // To handle Firestore Timestamps
         routeName: z.string(),
         distanceDriven: z.coerce.number().positive(),
+        totalCO2Savings: z.number(),
         createdAt: createdAtSchema.optional(),
     }),
     z.discriminatedUnion("vehicleType", [

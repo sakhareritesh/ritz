@@ -62,12 +62,11 @@ export function SavingsOverview({ trips }: SavingsOverviewProps) {
         trips.forEach((trip) => {
         // Safely handle both JS Date and Firestore Timestamp
         const tripDateObj = trip.tripDate instanceof Timestamp ? trip.tripDate.toDate() : new Date(trip.tripDate);
+        if (isNaN(tripDateObj.getTime())) return; // Skip invalid dates
+        
         const day = format(tripDateObj, "yyyy-MM-dd");
         
-        // Ensure comparisonEmissions is a valid number
-        const comparisonEmissions = typeof trip.comparisonEmissions === 'number' ? trip.comparisonEmissions : 0;
-        const emissions = typeof trip.emissions === 'number' ? trip.emissions : 0;
-        const tripSavings = comparisonEmissions - emissions;
+        const tripSavings = trip.totalCO2Savings ?? 0;
         
         if(dailyMap[day] && typeof tripSavings === 'number') {
             dailyMap[day].savings += tripSavings;
@@ -77,7 +76,7 @@ export function SavingsOverview({ trips }: SavingsOverviewProps) {
         runningTotals.totalDistance += trip.distanceDriven;
         runningTotals.totalSavings += tripSavings;
         
-        const dieselEmissions = trip.vehicleType === 'Diesel' ? emissions : comparisonEmissions;
+        const dieselEmissions = trip.vehicleType === 'Diesel' ? trip.emissions : trip.comparisonEmissions;
         runningTotals.totalDieselEmissions += dieselEmissions;
         });
     }

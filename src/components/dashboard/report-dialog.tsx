@@ -34,7 +34,13 @@ type ReportDialogProps = {
 };
 
 const getDisplayDate = (dateValue: Date | Timestamp) => {
-  return dateValue instanceof Timestamp ? dateValue.toDate() : dateValue;
+  if (dateValue instanceof Timestamp) return dateValue.toDate();
+  if (dateValue instanceof Date) return dateValue;
+  // Fallback for string dates that might appear from bulk uploads before they are fully processed
+  const d = new Date(dateValue);
+  if (!isNaN(d.getTime())) return d;
+  // Return a placeholder for invalid dates
+  return new Date(); 
 };
 
 export function ReportDialog({ children, trips }: ReportDialogProps) {
@@ -47,7 +53,7 @@ export function ReportDialog({ children, trips }: ReportDialogProps) {
       "Distance (km)": formatNumber(trip.distanceDriven, 2),
       "Emissions (kg CO2)": formatNumber(trip.emissions, 2),
       "Comparison Emissions (kg CO2)": formatNumber(trip.comparisonEmissions, 2),
-      "Savings (kg CO2)": formatNumber(trip.comparisonEmissions - trip.emissions, 2),
+      "Savings (kg CO2)": formatNumber(trip.totalCO2Savings, 2),
       "EV Model": trip.vehicleType === 'EV' ? trip.evModel : 'N/A',
       "Energy Consumption (kWh/100km)": trip.vehicleType === 'EV' ? trip.energyConsumption : 'N/A',
       "Battery Used (kWh)": trip.vehicleType === 'EV' ? trip.batteryUsed : 'N/A',
@@ -105,7 +111,7 @@ export function ReportDialog({ children, trips }: ReportDialogProps) {
                     {formatNumber(trip.emissions)}
                   </TableCell>
                   <TableCell className="text-right text-green-600 dark:text-green-400">
-                    {formatNumber(trip.comparisonEmissions - trip.emissions)}
+                    {formatNumber(trip.totalCO2Savings)}
                   </TableCell>
                 </TableRow>
               ))}

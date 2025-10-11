@@ -146,6 +146,9 @@ export function TripForm({ onTripAdded, isSubmitting, setIsSubmitting }: TripFor
 
     const distanceNum = parseFloat(values.distanceDriven as any);
     const batteryUsedNum = parseFloat(values.batteryUsed as any);
+    const emissions = calculateEmissions(distanceNum, 'EV', values.energyConsumption);
+    const comparisonEmissions = calculateEmissions(distanceNum, 'Diesel');
+    const totalCO2Savings = comparisonEmissions - emissions;
 
     const tripDataForDb = {
       userId: user.uid,
@@ -157,14 +160,15 @@ export function TripForm({ onTripAdded, isSubmitting, setIsSubmitting }: TripFor
       evModel: values.evModel,
       energyConsumption: values.energyConsumption,
       batteryUsed: batteryUsedNum,
+      totalCO2Savings: totalCO2Savings,
     };
 
     const newTripForUI: TripWithEmissions = {
       ...tripDataForDb,
       createdAt: optimisticCreatedAt, // Use JS date for optimistic
       id: `temp-${optimisticCreatedAt.getTime()}`,
-      emissions: calculateEmissions(distanceNum, 'EV', values.energyConsumption),
-      comparisonEmissions: calculateEmissions(distanceNum, 'Diesel'),
+      emissions,
+      comparisonEmissions,
       tripDate: new Date(values.tripDate),
     };
 

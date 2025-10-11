@@ -113,6 +113,10 @@
           "type": "number",
           "description": "The energy consumption for the trip in kWh/100km (if vehicleType is 'EV')."
         },
+        "totalCO2Savings": {
+          "type": "number",
+          "description":"kg CO2"
+        },
         "batteryUsed": {
           "type": "number",
           "description": "The battery used during the trip in kWh (if vehicleType is 'EV')."
@@ -125,7 +129,8 @@
         "vehicleType",
         "tripDate",
         "distanceDriven",
-        "routeName"
+        "routeName",
+        "totalCO2Savings"
       ]
     }
   },
