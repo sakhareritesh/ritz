@@ -53,7 +53,7 @@ export function AiSuggestions({ suggestions, isLoading }: AiSuggestionsProps) {
       <CardHeader>
         <CardTitle className="font-headline text-2xl flex items-center gap-2">
           <Lightbulb className="w-6 h-6 text-primary" />
-          AI-Powered Suggestions
+           Suggestions
         </CardTitle>
         <CardDescription>
           Recommendations to optimize your route and reduce emissions.
