@@ -27,20 +27,23 @@ export function BulkUploadCard({ onFileLoaded }: BulkUploadCardProps) {
 
   const handleDownloadSample = () => {
     const sampleData = [
-      ['Date', 'Route', 'Vehicle', 'Distance'],
-      ['2024-05-20', 'Downtown Core', 'EV', 55],
-      ['2024-05-21', 'Jurong Industrial', 'Diesel', 120],
-      ['2024-05-22', 'East Coast Loop', 'EV', 72.5],
+      ['Serial No', 'Description', 'YCH JB No', 'Delivery Date', 'Vehicle Type', 'Distance (in km)', 'Requester Name'],
+      [1, 'Delivery of goods', 'YCH-JB-001', '2024-05-20', 'van', 55, 'John Doe'],
+      [2, 'Service trip', 'YCH-JB-002', '2024-05-21', 'van', 120, 'Jane Smith'],
+      [3, 'Client visit', 'YCH-JB-003', '2024-05-22', 'van', 72.5, 'Peter Jones'],
     ];
 
     const worksheet = XLSX.utils.aoa_to_sheet(sampleData);
     
     // Set column widths for better readability
     worksheet['!cols'] = [
-      { wch: 15 }, // Date
-      { wch: 20 }, // Route
-      { wch: 10 }, // Vehicle
-      { wch: 10 }, // Distance
+      { wch: 10 }, // Serial No
+      { wch: 25 }, // Description
+      { wch: 20 }, // YCH JB No
+      { wch: 15 }, // Delivery Date
+      { wch: 15 }, // Vehicle Type
+      { wch: 15 }, // Distance (in km)
+      { wch: 20 }, // Requester Name
     ];
 
     const workbook = XLSX.utils.book_new();
@@ -67,17 +70,19 @@ export function BulkUploadCard({ onFileLoaded }: BulkUploadCardProps) {
         throw new Error("Spreadsheet is empty or contains only a header.");
       }
 
-      const header = (json[0] || []).map(h => String(h).toLowerCase().trim());
-      const missingHeaders = EXPECTED_HEADERS.filter(h => !header.includes(h));
+      const header = (json[0] || []).map(h => String(h).toLowerCase().trim().replace(' (in km)', ''));
+      const expectedHeadersSimple = ['delivery date', 'vehicle type', 'distance'];
+      
+      const missingHeaders = expectedHeadersSimple.filter(h => !header.includes(h));
       if (missingHeaders.length > 0) {
-        throw new Error(`Missing required columns: ${missingHeaders.join(', ')}. Expected headers are Date, Route, Vehicle, and Distance.`);
+        throw new Error(`Missing required columns: ${missingHeaders.join(', ')}. Expected headers are Delivery Date, Vehicle Type, and Distance.`);
       }
 
       const headerMap = header.reduce((acc, h, i) => ({ ...acc, [h]: i }), {} as Record<string, number>);
 
       const tripsData = json.slice(1).map((row, index) => {
         try {
-          const dateValue = row[headerMap['date']];
+          const dateValue = row[headerMap['delivery date']];
           let tripDate: Date;
 
           if(typeof dateValue === 'number') { // Excel date serial number
@@ -94,11 +99,9 @@ export function BulkUploadCard({ onFileLoaded }: BulkUploadCardProps) {
              throw new Error("Invalid date format.");
           }
 
-          const vehicleType = String(row[headerMap['vehicle']]).trim() as VehicleType;
-          if (vehicleType !== 'EV' && vehicleType !== 'Diesel') {
-            throw new Error(`Invalid vehicle type '${vehicleType}'. Must be 'EV' or 'Diesel'.`);
-          }
-
+          const vehicleTypeStr = String(row[headerMap['vehicle type']]).trim().toLowerCase();
+          const vehicleType: VehicleType = vehicleTypeStr === 'van' ? 'EV' : 'Diesel';
+          
           const distanceDriven = parseFloat(row[headerMap['distance']]);
           if (isNaN(distanceDriven) || distanceDriven <= 0) {
             throw new Error('Distance must be a positive number.');
@@ -111,7 +114,7 @@ export function BulkUploadCard({ onFileLoaded }: BulkUploadCardProps) {
           return {
             id: `bulk-${index}-${new Date().getTime()}`, // semi-unique id
             tripDate,
-            routeName: String(row[headerMap['route']]),
+            routeName: String(row[headerMap['description']] || `Trip ${row[headerMap['serial no']]}`),
             vehicleType,
             distanceDriven,
             emissions,
@@ -158,7 +161,7 @@ export function BulkUploadCard({ onFileLoaded }: BulkUploadCardProps) {
           </Button>
         </div>
         <CardDescription>
-          Upload an Excel or CSV file with your trip data. The file must contain columns for 'Date', 'Route', 'Vehicle' (EV/Diesel), and 'Distance' (km).
+          Upload an Excel or CSV file with your trip data. The file must contain columns for 'Delivery Date', 'Vehicle Type', and 'Distance'.
         </CardDescription>
       </CardHeader>
       <CardContent className="flex flex-col items-center justify-center space-y-4 text-center">
@@ -195,3 +198,5 @@ export function BulkUploadCard({ onFileLoaded }: BulkUploadCardProps) {
     </Card>
   );
 }
+
+    
