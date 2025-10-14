@@ -34,3 +34,4 @@ export function AppFooter({ trips }: AppFooterProps) {
     </footer>
   );
 }
+
