@@ -10,7 +10,7 @@ import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/com
 import { Input } from '@/components/ui/input';
 import { useToast } from '@/hooks/use-toast';
 import type { TripWithEmissions } from '@/lib/types';
-import { FileUp, Loader2, CheckCircle, AlertTriangle, Download, FileDown } from 'lucide-react';
+import { FileUp, Loader2, CheckCircle, AlertTriangle, Download, FileDown, Eye } from 'lucide-react';
 import { WelyftLogoIcon } from '../welyft-logo';
 import { format } from 'date-fns';
 import { formatNumber } from '@/lib/utils';
@@ -22,7 +22,16 @@ import {
   TableHeader,
   TableRow,
 } from "@/components/ui/table";
-import { Progress } from '../ui/progress';
+import {
+  Dialog,
+  DialogContent,
+  DialogDescription,
+  DialogHeader,
+  DialogTitle,
+  DialogTrigger,
+  DialogFooter,
+  DialogClose
+} from "@/components/ui/dialog";
 
 type BulkUploadCardProps = {
   onFileLoaded: (trips: TripWithEmissions[]) => void;
@@ -69,17 +78,11 @@ export function BulkUploadCard({ onFileLoaded }: BulkUploadCardProps) {
     const input = pdfRef.current;
     if (!input) return;
 
-    // We make the hidden div visible briefly for rendering
-    input.style.display = 'block';
-
     const canvas = await html2canvas(input, {
-        scale: 2, // Higher scale for better quality
+        scale: 2,
         useCORS: true,
         backgroundColor: '#ffffff'
     });
-
-    // Hide it back
-    input.style.display = 'none';
 
     const imgData = canvas.toDataURL('image/png');
     const pdf = new jsPDF('p', 'mm', 'a4');
@@ -93,7 +96,7 @@ export function BulkUploadCard({ onFileLoaded }: BulkUploadCardProps) {
     let width = pdfWidth - 20; // with some margin
     let height = width / ratio;
     
-    if (height > pdfHeight) {
+    if (height > pdfHeight - 20) { // check against height with margin
         height = pdfHeight - 20;
         width = height * ratio;
     }
@@ -158,9 +161,7 @@ export function BulkUploadCard({ onFileLoaded }: BulkUploadCardProps) {
           const dateValue = row[headerMap['delivery date']];
           let tripDate: Date;
           if(typeof dateValue === 'number') {
-            tripDate = XLSX.SSF.parse_date_code(dateValue).t === 1 
-              ? new Date(Date.UTC(0,0, dateValue - 1))
-              : new Date(XLSX.SSF.format('m/d/yy hh:mm:ss', dateValue));
+            tripDate = new Date(Date.UTC(0, 0, dateValue -1));
           } else {
              tripDate = new Date(dateValue);
           }
@@ -207,6 +208,77 @@ export function BulkUploadCard({ onFileLoaded }: BulkUploadCardProps) {
     const maxDate = new Date(Math.max(...dates.map(d => d.getTime())));
     return `${format(minDate, 'MMMM d, yyyy')} - ${format(maxDate, 'MMMM d, yyyy')}`;
   }
+
+  const ReportPreviewContent = () => (
+    <div
+        style={{
+          width: '800px',
+          padding: '40px',
+          fontFamily: 'sans-serif',
+          color: '#000',
+          backgroundColor: '#fff',
+        }}
+        ref={pdfRef}
+      >
+        <div style={{ display: 'flex', alignItems: 'center', gap: '16px', borderBottom: '1px solid #eee', paddingBottom: '20px' }}>
+          <WelyftLogoIcon className="h-12 w-24" />
+          <h1 style={{ fontSize: '28px', fontWeight: 'bold', margin: 0 }}>Automated Report</h1>
+        </div>
+        <div style={{ display: 'flex', justifyContent: 'space-between', fontSize: '14px', color: '#555', padding: '20px 0' }}>
+          <span>{getReportDateRange()}</span>
+          <span>Vehicles: {processedTrips.length}</span>
+        </div>
+        <Table>
+          <TableHeader>
+            <TableRow>
+              <TableHead style={{color: '#555'}}>A-B</TableHead>
+              <TableHead style={{color: '#555'}}>Date</TableHead>
+              <TableHead style={{color: '#555'}}>Distance</TableHead>
+              <TableHead style={{color: '#555', textAlign:'right'}}>CO₂ Savings</TableHead>
+            </TableRow>
+          </TableHeader>
+          <TableBody>
+            {processedTrips.map((trip, index) => (
+              <TableRow key={index}>
+                <TableCell style={{fontWeight: 'bold', color: '#007bff'}}>{trip.serialNo}</TableCell>
+                <TableCell>{format(trip.date, 'MMM dd, yyyy')}</TableCell>
+                <TableCell>{formatNumber(trip.distance, 0)} km</TableCell>
+                <TableCell style={{fontWeight: 'bold', color: '#28a745', textAlign:'right'}}>{formatNumber(trip.co2Saved, 2)} kg</TableCell>
+              </TableRow>
+            ))}
+          </TableBody>
+        </Table>
+        
+        <div style={{ display: 'flex', justifyContent: 'space-around', marginTop: '40px', textAlign: 'center' }}>
+            <div style={{position: 'relative', width: '200px', height: '200px'}}>
+                <div style={{position: 'absolute', top: '50%', left: '50%', transform: 'translate(-50%, -50%)', textAlign: 'center'}}>
+                    <div style={{fontSize: '16px', color: '#555'}}>Total Distance</div>
+                    <div style={{fontSize: '28px', fontWeight: 'bold'}}>{formatNumber(totals.distance, 0)} km</div>
+                </div>
+                 <svg width="200" height="200" viewBox="0 0 36 36" style={{position: 'absolute', top: 0, left: 0}}>
+                    <path d="M18 2.0845 a 15.9155 15.9155 0 0 1 0 31.831 a 15.9155 15.9155 0 0 1 0 -31.831" fill="none" stroke="#f0f0f0" strokeWidth="3" />
+                    <path d="M18 2.0845 a 15.9155 15.9155 0 0 1 0 31.831 a 15.9155 15.9155 0 0 1 0 -31.831" fill="none" stroke="#ffc107" strokeWidth="3" strokeDasharray="75, 100" strokeDashoffset="-15" />
+                </svg>
+            </div>
+
+             <div style={{position: 'relative', width: '200px', height: '200px'}}>
+                <div style={{position: 'absolute', top: '50%', left: '50%', transform: 'translate(-50%, -50%)', textAlign: 'center'}}>
+                    <div style={{fontSize: '16px', color: '#555'}}>Total CO₂ Savings</div>
+                    <div style={{fontSize: '28px', fontWeight: 'bold'}}>{formatNumber(totals.co2Saved, 1)} kg</div>
+                </div>
+                 <svg width="200" height="200" viewBox="0 0 36 36" style={{position: 'absolute', top: 0, left: 0}}>
+                    <path d="M18 2.0845 a 15.9155 15.9155 0 0 1 0 31.831 a 15.9155 15.9155 0 0 1 0 -31.831" fill="none" stroke="#e9ecef" strokeWidth="3" />
+                    <path d="M18 2.0845 a 15.9155 15.9155 0 0 1 0 31.831 a 15.9155 15.9155 0 0 1 0 -31.831" fill="none" stroke="#008080" strokeWidth="3" strokeDasharray="80, 100" strokeDashoffset="0" />
+                </svg>
+            </div>
+        </div>
+
+        <div style={{ marginTop: '40px', backgroundColor: '#004d40', color: '#fff', padding: '20px', textAlign: 'center', borderRadius: '8px' }}>
+            <div style={{fontSize: '18px', textTransform: 'uppercase'}}>Cumulative CO₂ Savings</div>
+            <div style={{fontSize: '36px', fontWeight: 'bold', marginTop: '8px'}}>{formatNumber(totals.co2Saved, 1)} kg</div>
+        </div>
+      </div>
+  );
 
   return (
     <Card className="shadow-lg">
@@ -255,85 +327,42 @@ export function BulkUploadCard({ onFileLoaded }: BulkUploadCardProps) {
         )}
 
         {processedTrips.length > 0 && !isLoading && (
-            <Button onClick={handleDownloadPdf} className="w-full">
-                <FileDown className="mr-2 h-4 w-4" />
-                Download PDF Report
-            </Button>
+          <Dialog>
+            <DialogTrigger asChild>
+              <Button className="w-full">
+                <Eye className="mr-2 h-4 w-4" />
+                Preview PDF Report
+              </Button>
+            </DialogTrigger>
+            <DialogContent className="max-w-4xl p-0">
+               <div className="p-6">
+                <DialogHeader>
+                    <DialogTitle>Report Preview</DialogTitle>
+                    <DialogDescription>
+                        Review the generated report below. Click "Download" to save it as a PDF.
+                    </DialogDescription>
+                </DialogHeader>
+              </div>
+              <div className="max-h-[70vh] overflow-y-auto bg-gray-100 p-8">
+                  <div className='flex justify-center'>
+                      <ReportPreviewContent />
+                  </div>
+              </div>
+               <DialogFooter className="p-6 border-t">
+                  <DialogClose asChild>
+                    <Button variant="outline">Cancel</Button>
+                  </DialogClose>
+                  <Button onClick={handleDownloadPdf}>
+                    <FileDown className="mr-2 h-4 w-4" />
+                    Download PDF
+                  </Button>
+                </DialogFooter>
+            </DialogContent>
+          </Dialog>
         )}
       </CardContent>
-
-      {/* Hidden Div for PDF Generation */}
-      <div
-        ref={pdfRef}
-        style={{
-          display: 'none',
-          width: '800px',
-          padding: '40px',
-          fontFamily: 'sans-serif',
-          color: '#000',
-          backgroundColor: '#fff',
-        }}
-      >
-        <div style={{ display: 'flex', alignItems: 'center', gap: '16px', borderBottom: '1px solid #eee', paddingBottom: '20px' }}>
-          <WelyftLogoIcon className="h-12 w-24" />
-          <h1 style={{ fontSize: '28px', fontWeight: 'bold', margin: 0 }}>Automated Report</h1>
-        </div>
-        <div style={{ display: 'flex', justifyContent: 'space-between', fontSize: '14px', color: '#555', padding: '20px 0' }}>
-          <span>{getReportDateRange()}</span>
-          <span>Vehicles: {processedTrips.length}</span>
-        </div>
-        <Table>
-          <TableHeader>
-            <TableRow>
-              <TableHead style={{color: '#555'}}>A-B</TableHead>
-              <TableHead style={{color: '#555'}}>Date</TableHead>
-              <TableHead style={{color: '#555'}}>Distance</TableHead>
-              <TableHead style={{color: '#555', textAlign:'right'}}>CO₂ Savings</TableHead>
-            </TableRow>
-          </TableHeader>
-          <TableBody>
-            {processedTrips.map((trip, index) => (
-              <TableRow key={index}>
-                <TableCell style={{fontWeight: 'bold', color: '#007bff'}}>{trip.serialNo}</TableCell>
-                <TableCell>{format(trip.date, 'MMM dd, yyyy')}</TableCell>
-                <TableCell>{formatNumber(trip.distance, 0)} km</TableCell>
-                <TableCell style={{fontWeight: 'bold', color: '#28a745', textAlign:'right'}}>{formatNumber(trip.co2Saved, 2)} kg</TableCell>
-              </TableRow>
-            ))}
-          </TableBody>
-        </Table>
-        
-        <div style={{ display: 'flex', justifyContent: 'space-around', marginTop: '40px', textAlign: 'center' }}>
-            {/* Total Distance Circle */}
-            <div style={{position: 'relative', width: '200px', height: '200px'}}>
-                <div style={{position: 'absolute', top: '50%', left: '50%', transform: 'translate(-50%, -50%)', textAlign: 'center'}}>
-                    <div style={{fontSize: '16px', color: '#555'}}>Total Distance</div>
-                    <div style={{fontSize: '28px', fontWeight: 'bold'}}>{formatNumber(totals.distance, 0)} km</div>
-                </div>
-                 <svg width="200" height="200" viewBox="0 0 36 36" style={{position: 'absolute', top: 0, left: 0}}>
-                    <path d="M18 2.0845 a 15.9155 15.9155 0 0 1 0 31.831 a 15.9155 15.9155 0 0 1 0 -31.831" fill="none" stroke="#f0f0f0" strokeWidth="3" />
-                    <path d="M18 2.0845 a 15.9155 15.9155 0 0 1 0 31.831 a 15.9155 15.9155 0 0 1 0 -31.831" fill="none" stroke="#ffc107" strokeWidth="3" strokeDasharray="75, 100" strokeDashoffset="-15" />
-                </svg>
-            </div>
-
-            {/* Total CO2 Savings Circle */}
-             <div style={{position: 'relative', width: '200px', height: '200px'}}>
-                <div style={{position: 'absolute', top: '50%', left: '50%', transform: 'translate(-50%, -50%)', textAlign: 'center'}}>
-                    <div style={{fontSize: '16px', color: '#555'}}>Total CO₂ Savings</div>
-                    <div style={{fontSize: '28px', fontWeight: 'bold'}}>{formatNumber(totals.co2Saved, 1)} kg</div>
-                </div>
-                 <svg width="200" height="200" viewBox="0 0 36 36" style={{position: 'absolute', top: 0, left: 0}}>
-                    <path d="M18 2.0845 a 15.9155 15.9155 0 0 1 0 31.831 a 15.9155 15.9155 0 0 1 0 -31.831" fill="none" stroke="#e9ecef" strokeWidth="3" />
-                    <path d="M18 2.0845 a 15.9155 15.9155 0 0 1 0 31.831 a 15.9155 15.9155 0 0 1 0 -31.831" fill="none" stroke="#008080" strokeWidth="3" strokeDasharray="80, 100" strokeDashoffset="0" />
-                </svg>
-            </div>
-        </div>
-
-        <div style={{ marginTop: '40px', backgroundColor: '#004d40', color: '#fff', padding: '20px', textAlign: 'center', borderRadius: '8px' }}>
-            <div style={{fontSize: '18px', textTransform: 'uppercase'}}>Cumulative CO₂ Savings</div>
-            <div style={{fontSize: '36px', fontWeight: 'bold', marginTop: '8px'}}>{formatNumber(totals.co2Saved, 1)} kg</div>
-        </div>
-      </div>
     </Card>
   );
 }
+
+    
