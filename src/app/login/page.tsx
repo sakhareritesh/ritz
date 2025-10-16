@@ -11,8 +11,13 @@ import {
   CardTitle,
 } from "@/components/ui/card";
 import { Suspense } from "react";
+import Image from "next/image";
+import { PlaceHolderImages } from "@/lib/placeholder-images";
+
 
 export default function LoginPage() {
+  const pchLogo = PlaceHolderImages.find(img => img.id === 'pch-logo');
+
   return (
     <main className="flex min-h-screen flex-col items-center justify-center bg-background p-4">
       <div className="w-full max-w-sm">
@@ -60,6 +65,20 @@ export default function LoginPage() {
          <p className="text-center text-sm text-muted-foreground mt-8">
             Your journey to sustainability starts here.
         </p>
+
+        {pchLogo && (
+          <div className="mt-8 flex flex-col items-center gap-2">
+             <p className="text-center text-xs text-muted-foreground">In partnership with</p>
+             <Image
+                src={pchLogo.imageUrl}
+                alt={pchLogo.description}
+                width={100}
+                height={50}
+                className="object-contain"
+                data-ai-hint={pchLogo.imageHint}
+              />
+          </div>
+        )}
       </div>
     </main>
   );
