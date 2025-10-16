@@ -68,7 +68,7 @@ export default function LoginPage() {
 
         {pchLogo && (
           <div className="mt-8 flex flex-col items-center gap-2">
-             <p className="text-center text-xs text-muted-foreground">In partnership with</p>
+             <p className="text-center text-xs text-muted-foreground"></p>
              <Image
                 src={pchLogo.imageUrl}
                 alt={pchLogo.description}

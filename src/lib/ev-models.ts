@@ -21,15 +21,20 @@ export const evScooterModels: EVModel[] = [
 ];
 
 export const evVanModels: EVModel[] = [
-  { id: "byd-t3", name: "BYD T3 (Van)", energyConsumption: 17.2 },
-  { id: "opel-vivaro-e", name: "Opel Vivaro-e (Van)", energyConsumption: 23.3 },
-  { id: "renault-kangoo-ze", name: "Renault Kangoo Z.E. (Van)", energyConsumption: 20.0 },
-  { id: "maxus-e-deliver-3", name: "Maxus e-Deliver 3 (Van)", energyConsumption: 21.0 },
-  { id: "dfs-ec35", name: "DFSK EC35 (Van)", energyConsumption: 18.5 },
-  { id: "mercedes-benz-evito", name: "Mercedes-Benz eVito (Van)", energyConsumption: 26.8 },
-  { id: "citroen-e-berlingo", name: "Citroën ë-Berlingo (Van)", energyConsumption: 19.5 },
-  { id: "peugeot-e-partner", name: "Peugeot e-Partner (Van)", energyConsumption: 19.8 },
-  { id: "levc-vn5", name: "LEVC VN5 (PHEV)", energyConsumption: 11.7 },
+  
+    
+    { "id": "opel-vivaro-e", "name": "Opel Vivaro-e (Van)", "energyConsumption": 23.3 },
+    { "id": "maxus-e-deliver-3", "name": "Maxus e-Deliver 3 (Van)", "energyConsumption": 21.0 },
+    { "id": "dfs-ec35", "name": "DFSK EC35 (Van)", "energyConsumption": 18.5 },
+    { "id": "mercedes-benz-evito", "name": "Mercedes-Benz eVito (Van)", "energyConsumption": 26.8 },
+    { "id": "citroen-e-berlingo", "name": "Citroën ë-Berlingo (Van)", "energyConsumption": 19.5 },
+    { "id": "peugeot-e-partner", "name": "Peugeot e-Partner (Van)", "energyConsumption": 19.8 },
+    { "id": "levc-vn5", "name": "LEVC VN5 (PHEV)", "energyConsumption": 11.7 },
+    { "id": "kyc-v7", "name": "KYC V7", "energyConsumption": 23.5 },
+    { "id": "higer-h5f", "name": "HIGER EV H5F Cargo Van", "energyConsumption": 23.63 },
+    { "id": "farizon-super-van", "name": "Farizon Super Van", "energyConsumption": 23.5 },
+    { "id": "byd-et3", "name": "BYD eT3", "energyConsumption": 17.9 }
+  
   
 ];
 
