@@ -17,6 +17,12 @@
       "description": "A delivery scooter representing the diesel fleet.",
       "imageUrl": "/diesel-logo.png",
       "imageHint": "delivery scooter"
+    },
+    {
+      "id": "pch-logo",
+      "description": "The PCH logo.",
+      "imageUrl": "/pch-logo.png",
+      "imageHint": "company logo"
     }
   ]
 }

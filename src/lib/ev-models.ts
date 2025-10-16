@@ -29,6 +29,8 @@ export const evVanModels: EVModel[] = [
   { id: "mercedes-benz-evito", name: "Mercedes-Benz eVito (Van)", energyConsumption: 26.8 },
   { id: "citroen-e-berlingo", name: "Citroën ë-Berlingo (Van)", energyConsumption: 19.5 },
   { id: "peugeot-e-partner", name: "Peugeot e-Partner (Van)", energyConsumption: 19.8 },
+  { id: "levc-vn5", name: "LEVC VN5 (PHEV)", energyConsumption: 11.7 },
+  
 ];
 
 export const getAllEVModels = (): EVModel[] => {

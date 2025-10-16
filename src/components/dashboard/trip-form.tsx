@@ -172,7 +172,7 @@ export function TripForm({ onTripAdded, isSubmitting, setIsSubmitting }: TripFor
       tripDate: new Date(values.tripDate),
     };
 
-    // Optimistically update UI first
+    
     const aiInput = {
         vehicleType: 'EV' as const,
         distanceDriven: distanceNum,
@@ -181,7 +181,7 @@ export function TripForm({ onTripAdded, isSubmitting, setIsSubmitting }: TripFor
         batteryUsed: values.batteryUsed as number,
       };
 
-    // Fetch AI suggestions in parallel
+    
     const aiSuggestionsPromise = getAISuggestions(aiInput);
     
     onTripAdded(newTripForUI, { suggestions: [] }); // Show card immediately
