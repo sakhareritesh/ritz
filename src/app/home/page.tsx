@@ -6,27 +6,22 @@ import Link from "next/link";
 import { Button } from "@/components/ui/button";
 import { Header } from "@/components/dashboard/header";
 import { AppFooter } from "@/components/footer";
-import { PlaceHolderImages } from "@/lib/placeholder-images";
 import { ArrowRight, Leaf, Zap } from "lucide-react";
 import { AuthGuard } from "@/components/auth-guard";
 
 function HomePageContent() {
-    const heroImage = PlaceHolderImages.find(img => img.id === 'hero-background');
-
     return (
         <div className="flex min-h-screen w-full flex-col bg-background">
             <Header />
             <main className="flex-1">
                 <section className="relative w-full h-[50vh] md:h-[60vh] flex items-center justify-center text-center text-white">
-                    {heroImage && (
-                         <Image
-                            src={heroImage.imageUrl}
-                            alt={heroImage.description}
-                            fill
-                            className="object-cover"
-                            data-ai-hint={heroImage.imageHint}
-                        />
-                    )}
+                    <Image
+                        src="/sustainable-bg.png"
+                        alt="Sustainable energy background"
+                        fill
+                        className="object-cover"
+                        data-ai-hint="sustainability energy"
+                    />
                     <div className="absolute inset-0 bg-gradient-to-t from-black/50 to-black/10" />
                     <div className="relative z-10 p-4 flex flex-col items-center">
                         <h1 className="font-headline text-4xl md:text-6xl font-bold tracking-tighter">
