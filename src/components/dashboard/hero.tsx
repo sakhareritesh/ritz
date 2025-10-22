@@ -24,7 +24,7 @@ export function Hero({ title, description, imageId = 'hero-background' }: HeroPr
                     {description}
                 </p>
                 <div className="mt-4">
-                    <Button>Get Started</Button>
+                    
                 </div>
             </div>
             <div className="relative w-full h-64 md:h-80 rounded-lg overflow-hidden">
