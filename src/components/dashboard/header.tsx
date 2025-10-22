@@ -1,7 +1,7 @@
 
 "use client";
 
-import { Truck, Leaf, Menu, FileUp, LogOut } from "lucide-react";
+import { Truck, Leaf, Menu, FileUp, LogOut, Home } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import Link from "next/link";
 import { usePathname } from 'next/navigation';
@@ -65,6 +65,12 @@ export function Header() {
 
   const navLinks = (
     <>
+      <Button asChild variant={pathname === '/home' ? 'secondary' : 'ghost'} className="justify-start">
+          <Link href="/home">
+              <Home className="mr-2 h-4 w-4"/>
+              Home
+          </Link>
+      </Button>
       <Button asChild variant={pathname === '/' ? 'secondary' : 'ghost'} className="justify-start">
           <Link href="/">
               <Leaf className="mr-2 h-4 w-4"/>
@@ -88,7 +94,7 @@ export function Header() {
 
   return (
     <header className="sticky top-0 z-30 flex h-20 items-center gap-4 border-b bg-background/80 px-4 backdrop-blur-sm md:px-6 justify-between">
-      <Link href="/" className="flex items-center gap-2">
+      <Link href="/home" className="flex items-center gap-2">
         <WelyftLogoIcon className="h-16 w-32 md:h-24 md:w-24" />
       </Link>
       
@@ -139,7 +145,7 @@ export function Header() {
               </Button>
             </SheetTrigger>
             <SheetContent side="left">
-                <Link href="/" className="flex items-center gap-2 mb-8">
+                <Link href="/home" className="flex items-center gap-2 mb-8">
                     <WelyftLogoIcon className="h-16 w-32" />
                 </Link>
               <nav className="grid gap-4 text-lg font-medium">

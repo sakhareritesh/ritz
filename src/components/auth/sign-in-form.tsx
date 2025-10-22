@@ -49,7 +49,7 @@ export function SignInForm() {
         title: 'Signed in successfully!',
         description: "You're now logged in.",
       });
-      const redirectTo = searchParams.get('redirectTo') || '/';
+      const redirectTo = searchParams.get('redirectTo') || '/home';
       router.push(redirectTo);
     } catch (error: any) {
       console.error('Sign in error:', error);

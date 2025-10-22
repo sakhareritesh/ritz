@@ -61,7 +61,7 @@ export function SignUpForm() {
         title: 'Account Created!',
         description: 'Your account has been created successfully.',
       });
-      const redirectTo = searchParams.get('redirectTo') || '/';
+      const redirectTo = searchParams.get('redirectTo') || '/home';
       router.push(redirectTo);
 
     } catch (error: any) {
