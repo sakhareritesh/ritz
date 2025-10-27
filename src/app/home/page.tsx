@@ -1,83 +1,80 @@
 
 "use client";
 
-import Image from "next/image";
 import Link from "next/link";
 import { Button } from "@/components/ui/button";
 import { Header } from "@/components/dashboard/header";
 import { AppFooter } from "@/components/footer";
-import { ArrowRight, Leaf, Zap } from "lucide-react";
+import { ArrowRight, Leaf, Zap, Trees } from "lucide-react";
 import { AuthGuard } from "@/components/auth-guard";
 
 function HomePageContent() {
     return (
-        <div className="flex min-h-screen w-full flex-col bg-background">
+        <div className="flex min-h-screen w-full flex-col bg-gradient-to-b from-green-50 to-background">
             <Header />
             <main className="flex-1">
-                <section className="relative w-full h-[50vh] md:h-[60vh] flex items-center justify-center text-center text-white">
-                    <Image
-                        src="/sustainable-bg.png"
-                        alt="Sustainable energy background"
-                        fill
-                        className="object-cover"
-                        data-ai-hint="sustainability energy"
-                    />
-                    <div className="absolute inset-0 bg-gradient-to-t from-black/50 to-black/10" />
-                    <div className="relative z-10 p-4 flex flex-col items-center">
-                        <h1 className="font-headline text-4xl md:text-6xl font-bold tracking-tighter">
-                            Drive the Change.
+                {/* Hero Section */}
+                <section className="flex flex-col items-center justify-center text-center py-24 md:py-32">
+                    <div className="container px-4">
+                        <h1 className="font-headline text-4xl md:text-6xl font-bold tracking-tighter text-gray-800">
+                            Innovating Today for a Greener Tomorrow
                         </h1>
-                        <p className="mt-4 max-w-2xl text-lg md:text-xl text-primary-foreground/90">
-                           Welcome to welyft. Your journey to a greener, more efficient fleet starts now. Let's make every delivery count.
+                        <p className="mt-6 max-w-2xl mx-auto text-lg md:text-xl text-gray-600">
+                           Your journey to a greener, more efficient fleet starts now. Let's make every delivery count.
                         </p>
-                        <Button asChild size="lg" className="mt-8 bg-primary hover:bg-primary/90 text-primary-foreground">
+                        <Button asChild size="lg" className="mt-8 bg-primary hover:bg-primary/90 text-primary-foreground shadow-lg transition-transform hover:scale-105">
                             <Link href="/">
-                                Get Started <ArrowRight className="ml-2" />
+                                Get Started <ArrowRight className="ml-2 h-5 w-5" />
                             </Link>
                         </Button>
                     </div>
                 </section>
 
+                {/* Mission Section */}
                 <section className="py-16 md:py-24 bg-background">
                     <div className="container mx-auto px-4">
-                        <div className="grid md:grid-cols-3 gap-12 text-center">
-                            <div className="flex flex-col items-center">
-                                <div className="flex items-center justify-center h-16 w-16 rounded-full bg-primary/10 text-primary mb-4">
-                                    <Leaf className="h-8 w-8" />
-                                </div>
-                                <h3 className="font-headline text-xl font-semibold">Track Emissions</h3>
-                                <p className="text-muted-foreground mt-2">
-                                    Log every trip to see your fleet's real-time carbon footprint.
-                                </p>
-                            </div>
-                            <div className="flex flex-col items-center">
-                                 <div className="flex items-center justify-center h-16 w-16 rounded-full bg-primary/10 text-primary mb-4">
-                                    <Zap className="h-8 w-8" />
-                                </div>
-                                <h3 className="font-headline text-xl font-semibold">Analyze Savings</h3>
-                                <p className="text-muted-foreground mt-2">
-                                    Compare EV vs. Diesel to quantify your CO₂ and cost reductions.
-                                </p>
-                            </div>
-                            <div className="flex flex-col items-center">
-                                 <div className="flex items-center justify-center h-16 w-16 rounded-full bg-primary/10 text-primary mb-4">
-                                    <ArrowRight className="h-8 w-8" />
-                                </div>
-                                <h3 className="font-headline text-xl font-semibold">Optimize Routes</h3>
-                                <p className="text-muted-foreground mt-2">
-                                    Get AI-powered insights to improve efficiency and go greener.
-                                </p>
-                            </div>
+                        <div className="text-center max-w-3xl mx-auto">
+                            <h2 className="font-headline text-3xl font-semibold text-gray-800">Our Mission</h2>
+                            <p className="mt-4 text-lg text-gray-600">
+                                We believe technology can and should coexist with responsibility. Our mission is to empower organizations with smart, green technologies that minimize environmental impact and accelerate the journey toward a cleaner planet.
+                            </p>
                         </div>
                     </div>
                 </section>
 
+                {/* Impact Counters Section */}
+                <section className="pb-16 md:pb-24 bg-background">
+                    <div className="container mx-auto px-4">
+                        <div className="grid md:grid-cols-3 gap-8 text-center">
+                            <div className="flex flex-col items-center p-6 rounded-lg transition-all hover:bg-green-50/50 hover:shadow-xl">
+                                <div className="flex items-center justify-center h-16 w-16 rounded-full bg-primary/10 text-primary mb-4">
+                                    <Leaf className="h-8 w-8" />
+                                </div>
+                                <h3 className="text-4xl font-bold font-headline text-primary">1,200+</h3>
+                                <p className="text-muted-foreground mt-2 font-medium">Tonnes of CO₂ Reduced</p>
+                            </div>
+                            <div className="flex flex-col items-center p-6 rounded-lg transition-all hover:bg-green-50/50 hover:shadow-xl">
+                                 <div className="flex items-center justify-center h-16 w-16 rounded-full bg-primary/10 text-primary mb-4">
+                                    <Zap className="h-8 w-8" />
+                                </div>
+                                <h3 className="text-4xl font-bold font-headline text-primary">50,000+</h3>
+                                <p className="text-muted-foreground mt-2 font-medium">Green Miles Driven</p>
+                            </div>
+                            <div className="flex flex-col items-center p-6 rounded-lg transition-all hover:bg-green-50/50 hover:shadow-xl">
+                                 <div className="flex items-center justify-center h-16 w-16 rounded-full bg-primary/10 text-primary mb-4">
+                                    <Trees className="h-8 w-8" />
+                                </div>
+                                <h3 className="text-4xl font-bold font-headline text-primary">2,500+</h3>
+                                <p className="text-muted-foreground mt-2 font-medium">Equivalent Trees Saved</p>
+                            </div>
+                        </div>
+                    </div>
+                </section>
             </main>
             <AppFooter trips={[]} />
         </div>
     );
 }
-
 
 export default function HomePage() {
     return (
