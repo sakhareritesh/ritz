@@ -3,7 +3,7 @@
     {
       "id": "hero-background",
       "description": "A winding road through a lush green forest, symbolizing a sustainable journey.",
-      "imageUrl": "https://picsum.photos/seed/ecotrack1/1200/400",
+      "imageUrl": "https://images.unsplash.com/photo-1601694090572-98694c8b3b85?crop=entropy&cs=tinysrgb&fit=max&fm=jpg&ixid=M3w3NDE5ODJ8MHwxfHNlYXJjaHw0fHxncmVlbiUyMHJvYWR8ZW58MHx8fHwxNzYxNTU4Njk5fDA&ixlib=rb-4.1.0&q=80&w=1080",
       "imageHint": "green road"
     },
     {
@@ -23,6 +23,12 @@
       "description": "The PCH logo.",
       "imageUrl": "/pch-logo.png",
       "imageHint": "company logo"
+    },
+    {
+      "id": "sustainable-city",
+      "description": "A vibrant cityscape blending modern architecture with lush green spaces and renewable energy sources like wind turbines.",
+      "imageUrl": "https://images.unsplash.com/photo-1521708266372-b3547456cc2d?crop=entropy&cs=tinysrgb&fit=max&fm=jpg&ixid=M3w3NDE5ODJ8MHwxfHNlYXJjaHw4fHxzdXN0YWluYWJsZSUyMGNpdHl8ZW58MHx8fHwxNzYxNTU4Njk5fDA&ixlib=rb-4.1.0&q=80&w=1080",
+      "imageHint": "sustainable city"
     }
   ]
 }
