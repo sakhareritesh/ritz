@@ -1,7 +1,7 @@
 
 "use client";
 
-import { useState, useRef } from 'react';
+import { useState, useRef, useMemo } from 'react';
 import * as XLSX from 'xlsx';
 import jsPDF from 'jspdf';
 import html2canvas from 'html2canvas';
@@ -10,18 +10,16 @@ import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/com
 import { Input } from '@/components/ui/input';
 import { useToast } from '@/hooks/use-toast';
 import type { TripWithEmissions } from '@/lib/types';
-import { FileUp, Loader2, CheckCircle, AlertTriangle, Download, FileDown, Eye } from 'lucide-react';
+import { FileUp, Loader2, CheckCircle, AlertTriangle, Download, FileDown, Eye, Leaf, Truck } from 'lucide-react';
 import { WelyftLogoIcon } from '../welyft-logo';
 import { format } from 'date-fns';
 import { formatNumber } from '@/lib/utils';
 import {
-  Table,
-  TableBody,
-  TableCell,
-  TableHead,
-  TableHeader,
-  TableRow,
-} from "@/components/ui/table";
+  ChartContainer,
+  ChartTooltip,
+  ChartTooltipContent,
+} from "@/components/ui/chart";
+import { Bar, BarChart as RechartsBarChart, CartesianGrid, XAxis, YAxis, ResponsiveContainer } from "recharts";
 import {
   Dialog,
   DialogContent,
@@ -43,16 +41,50 @@ type ProcessedTrip = {
     co2Saved: number;
     date: Date;
     description: string;
-}
+};
+
+type DailySavings = {
+    date: string;
+    savings: number;
+};
 
 export function BulkUploadCard({ onFileLoaded }: BulkUploadCardProps) {
   const [isLoading, setIsLoading] = useState(false);
   const [fileName, setFileName] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [processedTrips, setProcessedTrips] = useState<ProcessedTrip[]>([]);
-  const [totals, setTotals] = useState<{distance: number; co2Saved: number}>({distance: 0, co2Saved: 0});
   const pdfRef = useRef<HTMLDivElement>(null);
   const { toast } = useToast();
+
+    const { dailyData, totals } = useMemo(() => {
+        if (processedTrips.length === 0) {
+            return { dailyData: [], totals: { distance: 0, co2Saved: 0 } };
+        }
+
+        const dailyMap: { [key: string]: number } = {};
+        let totalDistance = 0;
+        let totalCo2Saved = 0;
+
+        processedTrips.forEach((trip) => {
+            const dayKey = format(trip.date, 'yyyy-MM-dd');
+            if (!dailyMap[dayKey]) {
+                dailyMap[dayKey] = 0;
+            }
+            dailyMap[dayKey] += trip.co2Saved;
+            totalDistance += trip.distance;
+            totalCo2Saved += trip.co2Saved;
+        });
+
+        const chartData = Object.keys(dailyMap)
+            .map(day => ({
+                date: day,
+                savings: dailyMap[day],
+            }))
+            .sort((a, b) => new Date(a.date).getTime() - new Date(b.date).getTime());
+        
+        return { dailyData: chartData, totals: { distance: totalDistance, co2Saved: totalCo2Saved } };
+    }, [processedTrips]);
+
 
   const handleDownloadSample = () => {
     const sampleData = [
@@ -106,7 +138,7 @@ export function BulkUploadCard({ onFileLoaded }: BulkUploadCardProps) {
     const y = 10;
 
     pdf.addImage(imgData, 'PNG', x, y, width, height);
-    pdf.save(`welyft-automated-report-${new Date().toISOString().split('T')[0]}.pdf`);
+    pdf.save(`welyft-savings-report-${new Date().toISOString().split('T')[0]}.pdf`);
   };
 
   const handleFileChange = async (event: React.ChangeEvent<HTMLInputElement>) => {
@@ -117,7 +149,6 @@ export function BulkUploadCard({ onFileLoaded }: BulkUploadCardProps) {
     setFileName(file.name);
     setError(null);
     setProcessedTrips([]);
-    setTotals({distance: 0, co2Saved: 0});
 
     try {
       const data = await file.arrayBuffer();
@@ -131,7 +162,7 @@ export function BulkUploadCard({ onFileLoaded }: BulkUploadCardProps) {
       }
 
       const header = (json[0] || []).map(h => String(h).toLowerCase().trim().replace(/\(in km\)/g, '').trim());
-      const requiredHeaders = ['delivery id', 'distance', 'date'];
+      const requiredHeaders = ['distance', 'date'];
       
       const missingHeaders = requiredHeaders.filter(h => !header.includes(h));
       if (missingHeaders.length > 0) {
@@ -140,31 +171,23 @@ export function BulkUploadCard({ onFileLoaded }: BulkUploadCardProps) {
 
       const headerMap = header.reduce((acc, h, i) => ({ ...acc, [h]: i }), {} as Record<string, number>);
 
-      let totalDistance = 0;
-      let totalCo2Saved = 0;
-
       const tripsData = json.slice(1).map((row, index) => {
         try {
           const distance = parseFloat(row[headerMap['distance']]);
-          // Assuming all uploaded vehicles are 'van' for emission calculation purposes
-          const vehicleType = 'van';
 
           if (isNaN(distance) || distance <= 0) {
             return null;
           }
 
-          // Assuming EV 'van' for calculation vs a standard diesel van.
-          // You might need to adjust this logic if vehicle type is specified in the sheet.
-          const evEmissions = distance * 0.412; // A generic EV van emission factor
+          // Assume EV 'van' for calculation vs. standard diesel van.
+          const evEmissions = distance * 0.412; // Generic EV van emission factor
           const dieselEmissions = distance * 2.68;
           const co2Saved = dieselEmissions - evEmissions;
-
-          totalDistance += distance;
-          totalCo2Saved += co2Saved;
           
           const dateValue = row[headerMap['date']];
           let tripDate: Date;
           if(typeof dateValue === 'number') {
+            // Handle Excel's numeric date format
             tripDate = new Date(Date.UTC(0, 0, dateValue -1));
           } else {
              tripDate = new Date(dateValue);
@@ -172,11 +195,11 @@ export function BulkUploadCard({ onFileLoaded }: BulkUploadCardProps) {
           if (isNaN(tripDate.getTime())) throw new Error("Invalid date");
 
           return {
-            serialNo: String(row[headerMap['delivery id']]),
+            serialNo: String(row[headerMap['delivery id']] || `Trip-${index + 1}`),
             distance: distance,
             co2Saved: co2Saved,
             date: tripDate,
-            description: String(row[headerMap['job id']] || `Trip ${row[headerMap['delivery id']]}`),
+            description: String(row[headerMap['job id']] || `Job ${index + 1}`),
           };
         } catch (e: any) {
           console.warn(`Skipping row ${index + 2}: ${e.message}`);
@@ -185,7 +208,6 @@ export function BulkUploadCard({ onFileLoaded }: BulkUploadCardProps) {
       }).filter(Boolean) as ProcessedTrip[];
       
       setProcessedTrips(tripsData);
-      setTotals({ distance: totalDistance, co2Saved: totalCo2Saved });
 
       toast({
         title: 'File Processed Successfully',
@@ -224,62 +246,69 @@ export function BulkUploadCard({ onFileLoaded }: BulkUploadCardProps) {
         }}
         ref={pdfRef}
       >
-        <div style={{ display: 'flex', alignItems: 'center', gap: '16px', borderBottom: '1px solid #eee', paddingBottom: '20px' }}>
-          <WelyftLogoIcon className="h-12 w-24" />
-          <h1 style={{ fontSize: '28px', fontWeight: 'bold', margin: 0 }}>Automated Report</h1>
+        <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: '16px', borderBottom: '1px solid #eee', paddingBottom: '20px' }}>
+          <div style={{ display: 'flex', alignItems: 'center', gap: '16px' }}>
+            <WelyftLogoIcon className="h-12 w-24" />
+            <div>
+                <h1 style={{ fontSize: '28px', fontWeight: 'bold', margin: 0, fontFamily: 'Space Grotesk, sans-serif' }}>CO₂ Savings Report</h1>
+                <p style={{ margin: 0, fontSize: '14px', color: '#555' }}>{getReportDateRange()}</p>
+            </div>
+          </div>
         </div>
-        <div style={{ display: 'flex', justifyContent: 'space-between', fontSize: '14px', color: '#555', padding: '20px 0' }}>
-          <span>{getReportDateRange()}</span>
-          <span>Vehicles: {processedTrips.length}</span>
+
+        <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '24px', margin: '32px 0' }}>
+            <div style={{border: '1px solid #eee', borderRadius: '8px', padding: '16px'}}>
+                <div style={{display: 'flex', alignItems: 'center', justifyContent:'space-between'}}>
+                    <p style={{fontSize: '14px', color: '#555', margin: 0}}>Total CO₂ Saved</p>
+                    <Leaf className="h-4 w-4 text-green-600" />
+                </div>
+                <p style={{fontSize: '32px', fontWeight: 'bold', margin: '4px 0 0 0', fontFamily: 'Space Grotesk, sans-serif'}}>{formatNumber(totals.co2Saved, 1)} kg</p>
+            </div>
+             <div style={{border: '1px solid #eee', borderRadius: '8px', padding: '16px'}}>
+                <div style={{display: 'flex', alignItems: 'center', justifyContent:'space-between'}}>
+                    <p style={{fontSize: '14px', color: '#555', margin: 0}}>Total Distance Driven</p>
+                    <Truck className="h-4 w-4 text-slate-600" />
+                </div>
+                <p style={{fontSize: '32px', fontWeight: 'bold', margin: '4px 0 0 0', fontFamily: 'Space Grotesk, sans-serif'}}>{formatNumber(totals.distance, 0)} km</p>
+            </div>
         </div>
-        <Table>
-          <TableHeader>
-            <TableRow>
-              <TableHead style={{color: '#555'}}>A-B</TableHead>
-              <TableHead style={{color: '#555'}}>Date</TableHead>
-              <TableHead style={{color: '#555'}}>Distance</TableHead>
-              <TableHead style={{color: '#555', textAlign:'right'}}>CO₂ Savings</TableHead>
-            </TableRow>
-          </TableHeader>
-          <TableBody>
-            {processedTrips.map((trip, index) => (
-              <TableRow key={index}>
-                <TableCell style={{fontWeight: 'bold', color: '#007bff'}}>{trip.serialNo}</TableCell>
-                <TableCell>{format(trip.date, 'MMM dd, yyyy')}</TableCell>
-                <TableCell>{formatNumber(trip.distance, 0)} km</TableCell>
-                <TableCell style={{fontWeight: 'bold', color: '#28a745', textAlign:'right'}}>{formatNumber(trip.co2Saved, 2)} kg</TableCell>
-              </TableRow>
-            ))}
-          </TableBody>
-        </Table>
         
-        <div style={{ display: 'flex', justifyContent: 'space-around', marginTop: '40px', textAlign: 'center' }}>
-            <div style={{position: 'relative', width: '200px', height: '200px'}}>
-                <div style={{position: 'absolute', top: '50%', left: '50%', transform: 'translate(-50%, -50%)', textAlign: 'center'}}>
-                    <div style={{fontSize: '16px', color: '#555'}}>Total Distance</div>
-                    <div style={{fontSize: '28px', fontWeight: 'bold'}}>{formatNumber(totals.distance, 0)} km</div>
-                </div>
-                 <svg width="200" height="200" viewBox="0 0 36 36" style={{position: 'absolute', top: 0, left: 0}}>
-                    <path d="M18 2.0845 a 15.9155 15.9155 0 0 1 0 31.831 a 15.9155 15.9155 0 0 1 0 -31.831" fill="none" stroke="#f0f0f0" strokeWidth="3" />
-                    <path d="M18 2.0845 a 15.9155 15.9155 0 0 1 0 31.831 a 15.9155 15.9155 0 0 1 0 -31.831" fill="none" stroke="#ffc107" strokeWidth="3" strokeDasharray="75, 100" strokeDashoffset="-15" />
-                </svg>
+        <div>
+            <h2 style={{fontSize: '18px', fontWeight: 'bold', fontFamily: 'Space Grotesk, sans-serif', marginBottom: '16px' }}>Daily CO₂ Savings</h2>
+            <div style={{ height: '250px' }}>
+                <ChartContainer config={{ savings: { label: "CO₂ Savings", color: "#16a34a" } }} >
+                    <ResponsiveContainer width="100%" height="100%">
+                        <RechartsBarChart accessibilityLayer data={dailyData} margin={{ top: 20, right: 20, left: -10, bottom: 0 }}>
+                            <CartesianGrid vertical={false} strokeDasharray="3 3" />
+                            <XAxis
+                                dataKey="date"
+                                tickLine={false}
+                                tickMargin={10}
+                                axisLine={false}
+                                stroke="#555"
+                                fontSize={12}
+                                tickFormatter={(value) => format(new Date(value), "MMM d")}
+                            />
+                            <YAxis
+                                stroke="#555"
+                                fontSize={12}
+                                tickLine={false}
+                                axisLine={false}
+                                tickFormatter={(value) => `${value} kg`}
+                            />
+                            <ChartTooltip
+                                cursor={false}
+                                content={<ChartTooltipContent 
+                                labelFormatter={(label) => format(new Date(label), "PPP")}
+                                formatter={(value) => [`${formatNumber(value as number)} kg`, 'Savings']}
+                                indicator="dot"
+                                />}
+                            />
+                            <Bar dataKey="savings" fill="var(--color-savings)" radius={4} />
+                        </RechartsBarChart>
+                    </ResponsiveContainer>
+                </ChartContainer>
             </div>
-
-             <div style={{position: 'relative', width: '200px', height: '200px'}}>
-                <div style={{position: 'absolute', top: '50%', left: '50%', transform: 'translate(-50%, -50%)', textAlign: 'center'}}>
-                    <div style={{fontSize: '16px', color: '#555'}}>Total CO₂ Savings</div>
-                    <div style={{fontSize: '28px', fontWeight: 'bold'}}>{formatNumber(totals.co2Saved, 1)} kg</div>
-                </div>
-                 <svg width="200" height="200" viewBox="0 0 36 36" style={{position: 'absolute', top: 0, left: 0}}>
-                    <path d="M18 2.0845 a 15.9155 15.9155 0 0 1 0 31.831 a 15.9155 15.9155 0 0 1 0 -31.831" fill="none" stroke="#e9ecef" strokeWidth="3" />
-                    <path d="M18 2.0845 a 15.9155 15.9155 0 0 1 0 31.831 a 15.9155 15.9155 0 0 1 0 -31.831" fill="none" stroke="#008080" strokeWidth="3" strokeDasharray="80, 100" strokeDashoffset="0" />
-                </svg>
-            </div>
-        </div>
-
-        <div style={{ marginTop: '40px', backgroundColor: '#004d40', color: '#fff', padding: '20px', textAlign: 'center', borderRadius: '8px' }}>
-            <div style={{fontSize: '18px', textTransform: 'uppercase'}}>Cumulative CO₂ Savings</div>
-            <div style={{fontSize: '36px', fontWeight: 'bold', marginTop: '8px'}}>{formatNumber(totals.co2Saved, 1)} kg</div>
         </div>
       </div>
   );
@@ -295,7 +324,7 @@ export function BulkUploadCard({ onFileLoaded }: BulkUploadCardProps) {
           </Button>
         </div>
         <CardDescription>
-          Upload an Excel file to calculate CO₂ savings and generate a PDF report.
+          Upload an Excel file to calculate CO₂ savings and generate a visual PDF report.
         </CardDescription>
       </CardHeader>
       <CardContent className="flex flex-col items-center justify-center space-y-4 text-center">
@@ -368,5 +397,3 @@ export function BulkUploadCard({ onFileLoaded }: BulkUploadCardProps) {
     </Card>
   );
 }
-
-    
