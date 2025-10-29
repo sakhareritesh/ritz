@@ -278,7 +278,7 @@ export function BulkUploadCard({ onFileLoaded }: BulkUploadCardProps) {
             <div style={{ position: 'relative', width: '100%', height: '200px' }}>
                 <ChartContainer config={{ savings: { label: "CO₂ Savings", color: "hsl(var(--primary))" } }} >
                     <ResponsiveContainer width="100%" height="100%">
-                        <RechartsBarChart accessibilityLayer data={dailyData} margin={{ top: 20, right: 20, left: -10, bottom: 0 }}>
+                        <RechartsBarChart accessibilityLayer data={dailyData} margin={{ top: 20, right: 30, left: 20, bottom: 5 }}>
                             <CartesianGrid vertical={false} strokeDasharray="3 3" />
                             <XAxis
                                 dataKey="date"
@@ -397,3 +397,5 @@ export function BulkUploadCard({ onFileLoaded }: BulkUploadCardProps) {
     </Card>
   );
 }
+
+    
