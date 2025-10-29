@@ -15,6 +15,7 @@ import { WelyftLogoIcon } from '../welyft-logo';
 import { format } from 'date-fns';
 import { formatNumber } from '@/lib/utils';
 import {
+  ChartConfig,
   ChartContainer,
   ChartTooltip,
   ChartTooltipContent,
@@ -47,6 +48,13 @@ type DailySavings = {
     date: string;
     savings: number;
 };
+
+const chartConfig = {
+  savings: {
+    label: "CO₂ Savings",
+    color: "hsl(var(--primary))",
+  },
+} satisfies ChartConfig;
 
 export function BulkUploadCard({ onFileLoaded }: BulkUploadCardProps) {
   const [isLoading, setIsLoading] = useState(false);
@@ -276,36 +284,38 @@ export function BulkUploadCard({ onFileLoaded }: BulkUploadCardProps) {
         <div>
             <h2 style={{fontSize: '18px', fontWeight: 'bold', fontFamily: 'Space Grotesk, sans-serif', marginBottom: '16px' }}>Daily CO₂ Savings</h2>
             <div style={{ position: 'relative', width: '100%', height: '200px' }}>
-                <ResponsiveContainer width="100%" height="100%">
-                    <RechartsBarChart accessibilityLayer data={dailyData} margin={{ top: 20, right: 30, left: 20, bottom: 20 }}>
-                        <CartesianGrid vertical={false} strokeDasharray="3 3" />
-                        <XAxis
-                            dataKey="date"
-                            tickLine={false}
-                            tickMargin={10}
-                            axisLine={false}
-                            stroke="#555"
-                            fontSize={12}
-                            tickFormatter={(value) => new Date(value).toLocaleDateString('en-US', { month: 'short', day: 'numeric' })}
-                        />
-                        <YAxis
-                            stroke="#555"
-                            fontSize={12}
-                            tickLine={false}
-                            axisLine={false}
-                            tickFormatter={(value) => `${value} kg`}
-                        />
-                        <ChartTooltip
-                            cursor={false}
-                            content={<ChartTooltipContent 
-                            labelFormatter={(label) => new Date(label).toLocaleDateString('en-US', { weekday: 'long', year: 'numeric', month: 'long', day: 'numeric' })}
-                            formatter={(value) => [`${formatNumber(value as number)} kg`, 'Savings']}
-                            indicator="dot"
-                            />}
-                        />
-                        <Bar dataKey="savings" fill="hsl(var(--primary))" barSize={20} />
-                    </RechartsBarChart>
-                </ResponsiveContainer>
+                <ChartContainer config={chartConfig} className="w-full h-full">
+                  <ResponsiveContainer width="100%" height="100%">
+                      <RechartsBarChart accessibilityLayer data={dailyData} margin={{ top: 20, right: 30, left: 20, bottom: 20 }}>
+                          <CartesianGrid vertical={false} strokeDasharray="3 3" />
+                          <XAxis
+                              dataKey="date"
+                              tickLine={false}
+                              tickMargin={10}
+                              axisLine={false}
+                              stroke="#555"
+                              fontSize={12}
+                              tickFormatter={(value) => new Date(value).toLocaleDateString('en-US', { month: 'short', day: 'numeric' })}
+                          />
+                          <YAxis
+                              stroke="#555"
+                              fontSize={12}
+                              tickLine={false}
+                              axisLine={false}
+                              tickFormatter={(value) => `${value} kg`}
+                          />
+                          <ChartTooltip
+                              cursor={false}
+                              content={<ChartTooltipContent 
+                              labelFormatter={(label) => new Date(label).toLocaleDateString('en-US', { weekday: 'long', year: 'numeric', month: 'long', day: 'numeric' })}
+                              formatter={(value) => [`${formatNumber(value as number)} kg`, 'Savings']}
+                              indicator="dot"
+                              />}
+                          />
+                          <Bar dataKey="savings" fill="hsl(var(--primary))" barSize={20} />
+                      </RechartsBarChart>
+                  </ResponsiveContainer>
+                </ChartContainer>
             </div>
         </div>
       </div>
@@ -395,3 +405,5 @@ export function BulkUploadCard({ onFileLoaded }: BulkUploadCardProps) {
     </Card>
   );
 }
+
+    
