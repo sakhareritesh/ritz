@@ -287,7 +287,7 @@ export function BulkUploadCard({ onFileLoaded }: BulkUploadCardProps) {
                                 axisLine={false}
                                 stroke="#555"
                                 fontSize={12}
-                                tickFormatter={(value) => format(new Date(value), "MMM d")}
+                                tickFormatter={(value) => new Date(value).toLocaleDateString('en-US', { month: 'short', day: 'numeric' })}
                             />
                             <YAxis
                                 stroke="#555"
@@ -299,7 +299,7 @@ export function BulkUploadCard({ onFileLoaded }: BulkUploadCardProps) {
                             <ChartTooltip
                                 cursor={false}
                                 content={<ChartTooltipContent 
-                                labelFormatter={(label) => format(new Date(label), "PPP")}
+                                labelFormatter={(label) => new Date(label).toLocaleDateString('en-US', { weekday: 'long', year: 'numeric', month: 'long', day: 'numeric' })}
                                 formatter={(value) => [`${formatNumber(value as number)} kg`, 'Savings']}
                                 indicator="dot"
                                 />}
@@ -397,5 +397,7 @@ export function BulkUploadCard({ onFileLoaded }: BulkUploadCardProps) {
     </Card>
   );
 }
+
+    
 
     
