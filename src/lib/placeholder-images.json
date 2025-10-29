@@ -3,7 +3,7 @@
     {
       "id": "hero-background",
       "description": "A winding road through a lush green forest, symbolizing a sustainable journey.",
-      "imageUrl": "https://images.unsplash.com/photo-1601694090572-98694c8b3b85?crop=entropy&cs=tinysrgb&fit=max&fm=jpg&ixid=M3w3NDE5ODJ8MHwxfHNlYXJjaHw0fHxncmVlbiUyMHJvYWR8ZW58MHx8fHwxNzYxNTU4Njk5fDA&ixlib=rb-4.1.0&q=80&w=1080",
+      "imageUrl": "/my-image.png",
       "imageHint": "green road"
     },
     {

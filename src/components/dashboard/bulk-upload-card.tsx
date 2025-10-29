@@ -56,17 +56,18 @@ export function BulkUploadCard({ onFileLoaded }: BulkUploadCardProps) {
 
   const handleDownloadSample = () => {
     const sampleData = [
-      ['Serial No', 'Description', 'YCH JB No', 'Delivery Date', 'Vehicle Type', 'Distance (in km)', 'Requester Name'],
-      [1, 'Delivery of goods', 'YCH-JB-001', '2024-05-20', 'van', 55, 'John Doe'],
-      [2, 'Service trip', 'YCH-JB-002', '2024-05-21', 'van', 120, 'Jane Smith'],
-      [3, 'Client visit', 'YCH-JB-003', '2024-05-22', 'van', 72.5, 'Peter Jones'],
+      ['Date', 'Driver Name', 'Delivery ID', 'Job ID', 'Pickup Address', 'Dropoff Address', 'Distance', 'Action', 'Type of Job', 'Remarks'],
+      ['2024-05-20', 'John Doe', 'D001', 'JOB-A01', '123 Main St, Singapore', '456 Elm St, Singapore', 55, 'Deliver', 'Standard', 'Fragile items'],
+      ['2024-05-21', 'Jane Smith', 'D002', 'JOB-B02', '789 Oak Ave, Singapore', '101 Pine Ln, Singapore', 120, 'Pickup', 'Express', ''],
+      ['2024-05-22', 'Peter Jones', 'D003', 'JOB-C03', '212 Maple Dr, Singapore', '313 Birch Rd, Singapore', 72.5, 'Deliver', 'Bulk', 'Requires forklift'],
     ];
 
     const worksheet = XLSX.utils.aoa_to_sheet(sampleData);
     
     worksheet['!cols'] = [
-      { wch: 10 }, { wch: 25 }, { wch: 20 }, { wch: 15 }, 
-      { wch: 15 }, { wch: 15 }, { wch: 20 },
+      { wch: 12 }, { wch: 15 }, { wch: 12 }, { wch: 12 }, 
+      { wch: 30 }, { wch: 30 }, { wch: 10 }, { wch: 10 },
+      { wch: 15 }, { wch: 25 },
     ];
 
     const workbook = XLSX.utils.book_new();
@@ -130,7 +131,7 @@ export function BulkUploadCard({ onFileLoaded }: BulkUploadCardProps) {
       }
 
       const header = (json[0] || []).map(h => String(h).toLowerCase().trim().replace(/\(in km\)/g, '').trim());
-      const requiredHeaders = ['serial no', 'distance', 'delivery date', 'description'];
+      const requiredHeaders = ['delivery id', 'distance', 'date'];
       
       const missingHeaders = requiredHeaders.filter(h => !header.includes(h));
       if (missingHeaders.length > 0) {
@@ -145,20 +146,23 @@ export function BulkUploadCard({ onFileLoaded }: BulkUploadCardProps) {
       const tripsData = json.slice(1).map((row, index) => {
         try {
           const distance = parseFloat(row[headerMap['distance']]);
-          const vehicleType = String(row[headerMap['vehicle type']] || 'van').toLowerCase();
+          // Assuming all uploaded vehicles are 'van' for emission calculation purposes
+          const vehicleType = 'van';
 
-          if (isNaN(distance) || distance <= 0 || vehicleType !== 'van') {
+          if (isNaN(distance) || distance <= 0) {
             return null;
           }
 
-          const evEmissions = distance * 0.412;
+          // Assuming EV 'van' for calculation vs a standard diesel van.
+          // You might need to adjust this logic if vehicle type is specified in the sheet.
+          const evEmissions = distance * 0.412; // A generic EV van emission factor
           const dieselEmissions = distance * 2.68;
           const co2Saved = dieselEmissions - evEmissions;
 
           totalDistance += distance;
           totalCo2Saved += co2Saved;
           
-          const dateValue = row[headerMap['delivery date']];
+          const dateValue = row[headerMap['date']];
           let tripDate: Date;
           if(typeof dateValue === 'number') {
             tripDate = new Date(Date.UTC(0, 0, dateValue -1));
@@ -168,11 +172,11 @@ export function BulkUploadCard({ onFileLoaded }: BulkUploadCardProps) {
           if (isNaN(tripDate.getTime())) throw new Error("Invalid date");
 
           return {
-            serialNo: String(row[headerMap['serial no']]),
+            serialNo: String(row[headerMap['delivery id']]),
             distance: distance,
             co2Saved: co2Saved,
             date: tripDate,
-            description: String(row[headerMap['description']] || `Trip ${row[headerMap['serial no']]}`),
+            description: String(row[headerMap['job id']] || `Trip ${row[headerMap['delivery id']]}`),
           };
         } catch (e: any) {
           console.warn(`Skipping row ${index + 2}: ${e.message}`);
