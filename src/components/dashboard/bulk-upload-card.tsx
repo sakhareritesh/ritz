@@ -275,7 +275,7 @@ export function BulkUploadCard({ onFileLoaded }: BulkUploadCardProps) {
         
         <div>
             <h2 style={{fontSize: '18px', fontWeight: 'bold', fontFamily: 'Space Grotesk, sans-serif', marginBottom: '16px' }}>Daily CO₂ Savings</h2>
-            <div style={{ height: '200px' }}>
+            <div style={{ position: 'relative', width: '100%', height: '200px' }}>
                 <ChartContainer config={{ savings: { label: "CO₂ Savings", color: "hsl(var(--primary))" } }} >
                     <ResponsiveContainer width="100%" height="100%">
                         <RechartsBarChart accessibilityLayer data={dailyData} margin={{ top: 20, right: 20, left: -10, bottom: 0 }}>
@@ -401,3 +401,4 @@ export function BulkUploadCard({ onFileLoaded }: BulkUploadCardProps) {
     
 
     
+
