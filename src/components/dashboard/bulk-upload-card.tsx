@@ -304,7 +304,7 @@ export function BulkUploadCard({ onFileLoaded }: BulkUploadCardProps) {
                                 indicator="dot"
                                 />}
                             />
-                            <Bar dataKey="savings" fill="var(--color-savings)" radius={4} />
+                            <Bar dataKey="savings" fill="var(--color-savings)" barSize={20} />
                         </RechartsBarChart>
                     </ResponsiveContainer>
                 </ChartContainer>
@@ -397,9 +397,3 @@ export function BulkUploadCard({ onFileLoaded }: BulkUploadCardProps) {
     </Card>
   );
 }
-
-    
-
-    
-
-
