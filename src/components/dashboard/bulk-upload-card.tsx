@@ -238,7 +238,7 @@ export function BulkUploadCard({ onFileLoaded }: BulkUploadCardProps) {
   const ReportPreviewContent = () => (
     <div
         style={{
-          width: '800px',
+          width: '600px',
           padding: '40px',
           fontFamily: 'sans-serif',
           color: '#000',
