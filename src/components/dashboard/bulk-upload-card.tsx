@@ -240,7 +240,7 @@ export function BulkUploadCard({ onFileLoaded }: BulkUploadCardProps) {
     const dates = processedTrips.map(t => t.date);
     const minDate = new Date(Math.min(...dates.map(d => d.getTime())));
     const maxDate = new Date(Math.max(...dates.map(d => d.getTime())));
-    return `${format(minDate, 'MMMM d, yyyy')} - ${format(maxDate, 'MMMM d, yyyy')}`;
+    return `${format(minDate, 'MMMM, yyyy')}`;
   }
 
   const ReportPreviewContent = () => (
@@ -258,7 +258,7 @@ export function BulkUploadCard({ onFileLoaded }: BulkUploadCardProps) {
           <div style={{ display: 'flex', alignItems: 'center', gap: '16px' }}>
             <WelyftLogoIcon className="h-12 w-24" />
             <div>
-                <h1 style={{ fontSize: '28px', fontWeight: 'bold', margin: 0, fontFamily: 'Space Grotesk, sans-serif' }}>CO₂ Savings Report</h1>
+                <h1 style={{ fontSize: '28px', fontWeight: 'bold', margin: 0, fontFamily: 'Space Grotesk, sans-serif' }}>Sustainability Impact Report</h1>
                 <p style={{ margin: 0, fontSize: '14px', color: '#555' }}>{getReportDateRange()}</p>
             </div>
           </div>
